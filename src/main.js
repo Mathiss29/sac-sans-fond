@@ -864,9 +864,11 @@ function renderTree() {
 }
 
 function renderInfo() {
-  const box = $('info'); box.innerHTML = '';
-  const n = NODE[hover || pinned];
-  box.hidden = !n; if (!n) return;
+  const box = $('info'), n = NODE[hover || pinned];
+  // fondu : on garde le contenu pendant que la fiche s'efface
+  box.classList.toggle('show', !!n); $('infoLink').classList.toggle('show', !!n);
+  if (!n) return;
+  box.innerHTML = '';
   const lv = L(n.id), isMax = lv >= n.max;
   queueMicrotask(() => placeInfo(n));
   if (visible(n)) { const ic = nodeIcon(n); ic.className = 'infoIco'; box.append(ic); }
@@ -952,6 +954,12 @@ function placeInfo(n) {
   x = Math.max(8, x);
   const y = Math.max(8, Math.min(r.top - w.top - 10, w.height - box.offsetHeight - 8));
   box.style.left = x + 'px'; box.style.top = y + 'px';
+  // petit trait qui relie la fiche à son icône
+  const ln = $('infoLink'), right = x > r.left - w.left;
+  const a = right ? r.right - w.left : x + bw, b = right ? x : r.left - w.left;
+  const cy = Math.max(y + 12, Math.min(r.top - w.top + r.height / 2, y + box.offsetHeight - 12));
+  ln.style.left = Math.min(a, b) + 'px'; ln.style.width = Math.max(0, Math.abs(b - a)) + 'px'; ln.style.top = cy - 1 + 'px';
+  ln.style.setProperty('--c', colorOf(n)); ln.classList.toggle('flip', !right);
 }
 
 function buy(n) {
@@ -1130,6 +1138,7 @@ addEventListener('keydown', e => {
   if ($('atelier').hidden || titleOpen() || !$('result').hidden || e.target.closest && e.target.closest('input,textarea')) return;
   if (e.code === 'KeyM') { e.preventDefault(); if ($('worldMap').hidden) openWorld(); else $('worldMap').hidden = true; }
   else if (e.code === 'Escape' && !$('worldMap').hidden) $('worldMap').hidden = true;
+  else if (e.code === 'Escape' && (hover || pinned)) { hover = pinned = null; renderInfo(); }
 });
 // Tab : grande mini-carte pendant l'expédition
 addEventListener('keydown', e => { if (e.code === 'Tab' && playing() && world.mode === 'map') { e.preventDefault(); mm.classList.toggle('big'); } });
@@ -1208,6 +1217,8 @@ let treeZoom = 1;
   sc.addEventListener('scroll', () => { const n = NODE[hover || pinned]; if (n) placeInfo(n); });
   // un tap ou un clic hors d'une compétence referme la fiche
   sc.addEventListener('click', e => { if (!e.target.closest('[data-id]') && pinned) { pinned = null; renderInfo(); } });
+  // clic droit dans l'arbre : ferme la fiche
+  sc.addEventListener('contextmenu', e => { e.preventDefault(); if (hover || pinned) { hover = pinned = null; renderInfo(); } });
   sc.addEventListener('wheel', e => {
     e.preventDefault();
     const r = sc.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
