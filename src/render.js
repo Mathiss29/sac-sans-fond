@@ -1012,9 +1012,9 @@ function drawArenaFx(g, world, t, px, fx) {
       const x = ((i * 97.13 + Math.sin(t * 0.7 + i) * 30) % w + w) % w, y = ((i * 53.71 + t * (24 + (i % 7) * 7)) % h + h) % h;
       g.globalAlpha = 0.45 + 0.4 * ((i * 13) % 5) / 5; g.fillRect(Math.round(x), Math.round(y), px + (i % 3 ? 0 : 1), px + (i % 3 ? 0 : 1));
     }
-  } else if (fx === 'leaves') {
-    const cols = ['#e07a2a', '#c84a2a', '#ffd070', '#a0481e'];
-    for (let i = 0; i < 34; i++) {
+  } else if (fx === 'leaves' || fx === 'pages') {
+    const cols = fx === 'pages' ? ['#f0e6d0', '#ffffff', '#e0d4b8', '#f0e6d0'] : ['#e07a2a', '#c84a2a', '#ffd070', '#a0481e'];
+    for (let i = 0; i < (fx === 'pages' ? 14 : 34); i++) {
       const x = ((i * 97.1 + Math.sin(t * 1.3 + i) * 40) % w + w) % w, y = ((i * 61.7 + t * (24 + (i % 5) * 6)) % h + h) % h;
       g.fillStyle = cols[i % 4]; g.fillRect(Math.round(x), Math.round(y), px * 2, Math.sin(t * 4 + i) > 0 ? px * 1.5 : px);
     }
@@ -1036,13 +1036,13 @@ function drawArenaFx(g, world, t, px, fx) {
       g.fillRect(Math.round(x), Math.round(y), px * 3, px); g.fillRect(Math.round(x) + px, Math.round(y) - px, px, px);
     }
   } else {   // lucioles, spores, éclats de cristal, poussière d'étoiles : petits points qui montent en clignotant
-    const P = { fireflies: ['#e8ff90', '#b0e060', 0.4], spores: ['#7fffd0', '#d0ff80', 0.7], sparkles: ['#ffffff', '#e0c0ff', 0.5], stars: ['#ffffff', '#b48cff', 0.6] }[fx] || ['#ffffff', '#ffffff', 0.5];
+    const P = { fireflies: ['#e8ff90', '#b0e060', 0.4], spores: ['#7fffd0', '#d0ff80', 0.7], sparkles: ['#ffffff', '#e0c0ff', 0.5], gold: ['#fff8c0', '#ffd040', 0.5], dust: ['#d0e8e0', '#80a098', 0.3], stars: ['#ffffff', '#b48cff', 0.6] }[fx] || ['#ffffff', '#ffffff', 0.5];
     for (let i = 0; i < 36; i++) {
       const sp = 10 + (i % 5) * 6 * P[2];
       const y = h + 20 - ((i * 97 + t * sp) % (h + 40)), x = ((i * 233 + Math.sin(t * 0.9 + i) * 30) % (w + 20)) - 10;
       g.globalAlpha = Math.max(0, 0.35 + 0.55 * Math.sin(t * 3 + i * 1.7));
       g.fillStyle = i % 3 ? P[1] : P[0];
-      const sz = fx === 'sparkles' && i % 4 === 0 ? px : 0;
+      const sz = (fx === 'sparkles' || fx === 'gold') && i % 4 === 0 ? px : 0;
       g.fillRect(Math.round(x), Math.round(y), px, px);
       if (sz) { g.fillRect(Math.round(x) - px, Math.round(y), px, px); g.fillRect(Math.round(x) + px, Math.round(y), px, px); g.fillRect(Math.round(x), Math.round(y) - px, px, px); g.fillRect(Math.round(x), Math.round(y) + px, px, px); }
     }

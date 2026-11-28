@@ -30,6 +30,7 @@ function tiles(tw, th, mortar, cols, hi, glow) {
   };
 }
 
+const CRYPT = tiles(12, 8, '#2a2a32', ['#56565f', '#4e4e58', '#5e5e68'], '#6c6c76');
 const ICE = tiles(15, 9, '#7aa8c8', ['#9cc6e2', '#a6cee8', '#92bedc']);
 
 // ---------- Les dix thèmes ----------
@@ -136,7 +137,37 @@ export const ARENA_THEMES = {
     pool: ['#000000', '#6040c0', '#2a1a40', '#0a0614', '#b48cff'], cracks: ['#0a0614', '#6040c0', '#b48cff'], props: 'void',
     light: { kind: 'orb', stone: ['#3a2a4a', '#5a4070', '#1a1024', '#b48cff'], flame: ['#ffffff', '#d0b0ff', '#8a5aff'], halo: '170,120,255' },
   },
+  // ---------- Salles de donjon (tirées au sort à chaque clé) ----------
+  crypte: {   // Crypte : dalles grises moussues, tombes et crânes, flammes de cierges spectrales
+    name: 'Crypte', bg: '#0c0c10', glow: 'rgba(160,255,210,.55)', fx: 'dust', ring: ['#2a2a32', '#80e0c0'],
+    rock: ['#18181e', '#202028', '#121216'], boulder: '#3a3a44', wall: ['#6a6a76', '#141418'],
+    floor: (x, y, rnd) => {
+      const f = CRYPT(x, y, rnd);
+      return f !== '#2a2a32' && noise(x, y, 9, 12) > 0.74 ? (rnd() < 0.5 ? '#4a5a44' : '#52624a') : f;   // mousse entre les dalles
+    },
+    pool: null, cracks: ['#141418', '#3a3a44', '#3a3a44'], props: 'tombs',
+    light: { kind: 'torch', stone: ['#8a8a94', '#b0b0ba', '#5a5a64', '#d8d0b8'], flame: ['#e8fff4', '#80e0c0', '#2a8a70'], halo: '120,230,190' },
+  },
+  bibliotheque: {   // Bibliothèque : parquet, étagères de grimoires, tapis rond, chandelles, pages qui volent
+    name: 'Bibliothèque', bg: '#140c08', glow: 'rgba(255,220,150,.55)', fx: 'pages', ring: ['#7a2a2a', '#e8c060'], carpet: ['#8a2a2a', '#a83a34', '#e8c060'],
+    rock: ['#2a1c14', '#34241a', '#22160e'], boulder: null, wall: ['#7a5232', '#1e140c'],
+    floor: (x, y, rnd) => {
+      const row = Math.floor(y / 5), off = (row * 7) % 18;
+      if (y % 5 === 0 || (x + off) % 18 === 0) return '#3e2816';
+      return pick(['#6a4628', '#74502e', '#7e5832'], hash(Math.floor((x + off) / 18), row, 13));
+    },
+    pool: null, cracks: null, props: 'shelves',
+    light: { kind: 'torch', stone: ['#8a6a30', '#c8a050', '#5a4020', '#f0e6d0'], flame: ['#fff8d0', '#ffd060', '#e08a2a'], halo: '255,200,110' },
+  },
+  tresor: {   // Salle du trésor : dalles rouges serties d'or, tas de pièces et coffres, braseros dorés
+    name: 'Salle du trésor', bg: '#140a06', glow: 'rgba(255,220,90,.75)', fx: 'gold', ring: ['#a07820', '#ffe070'],
+    rock: ['#2a1a10', '#342214', '#22140c'], boulder: null, wall: ['#c8a040', '#2a1a10'],
+    floor: tiles(10, 10, '#4a2414', ['#6a2a2a', '#622626', '#723030'], '#7e3a36', ['#a07820', '#ffd040']),
+    pool: null, cracks: null, props: 'hoard',
+    light: { kind: 'brazier', stone: ['#a07820', '#ffe070', '#6a4a10', '#ffe070'], flame: ['#fff8c0', '#ffd040', '#e08a20'], halo: '255,200,70' },
+  },
 };
+export const DUNGEON_ROOMS = ['crypte', 'bibliotheque', 'tresor'];
 export function arenaTheme(zone) {
   return ARENA_THEMES[zone && (zone.lairTheme || String(zone.id).replace(/2$/, ''))] || ARENA_THEMES.clairiere;   // « marais2 » (niveau II) : même antre
 }
@@ -175,6 +206,9 @@ const PUMPKIN_P = { O: INK, o: '#e07a2a', y: '#3a1a0a', g: '#5a7a30' };
 const SHROOM = ['..OOOO..', '.OrrwrO.', 'OrwrrrrO', 'OrrrrwrO', '.OOOOOO.', '..OssO..', '..OssO..', '.OOOOOO.'];
 const CRYSTAL = ['..O..', '.OwO.', '.OlO.', 'OlwmO', 'OlmmO', 'OlmmO', 'OOOOO'];
 const BONE = ['O.....O', 'wO...Ow', '.OwwwO.', 'wO...Ow', 'O.....O'];
+const TOMB = ['.OOOO.', 'OllssO', 'OlsssO', 'OsdsdO', 'OssssO', 'OssssO', 'OOOOOO'];
+const SKULL = ['.OOO.', 'OwwwO', 'OOwOO', '.OwO.'];
+const CHEST = ['.OOOOOOO.', 'OlllllllO', 'ObbbybbbO', 'OOOOyOOOO', 'ObbbbbbbO', 'ObbbbbbbO', 'OOOOOOOOO'];
 const HORN = ['O....', 'wO...', 'OwO..', '.OwO.', '.OwwO', '..OwO', '..OOO'];
 
 // Décors propres à chaque thème, posés sur le pourtour (hors du sol de combat ou en bordure).
@@ -213,6 +247,29 @@ function props(g, kind, w, h, inFloor, rnd, T) {
     for (const [x, y] of spots(12)) stamp(g, x, y, BONE, { O: '#0e0606', w: '#d8c8b0' });
   } else if (kind === 'nest') {
     for (const [x, y] of spots(30, 1.1)) blob(g, x, y, 3 + Math.floor(rnd() * 5), '#ffffff');   // nuages
+  } else if (kind === 'tombs') {
+    for (const [x, y] of spots(26)) stamp(g, x, y, TOMB, { O: '#121216', s: '#7a7a86', l: '#9a9aa6', d: '#4a4a54' });
+    for (const [x, y] of spots(20)) stamp(g, x, y, SKULL, { O: '#121216', w: '#e8e0d0' });
+    for (const [x, y] of spots(14)) stamp(g, x, y, BONE, { O: '#121216', w: '#d8d0c0' });
+  } else if (kind === 'shelves') {
+    for (const [x, y] of spots(34, 1.08)) {   // étagères de grimoires aux dos colorés
+      const sw = 10 + Math.floor(rnd() * 6);
+      g.fillStyle = INK; g.fillRect(x - 1, y - 13, sw + 2, 14);
+      g.fillStyle = '#5a3a1e'; g.fillRect(x, y - 12, sw, 12);
+      for (const sy of [y - 11, y - 5]) for (let bx = x + 1; bx < x + sw - 1; bx++) {
+        if (rnd() < 0.15) continue;
+        const hh = 4 + (rnd() < 0.3 ? 0 : 1);
+        g.fillStyle = ['#8a2a2a', '#2a4a8a', '#3a6a3a', '#a07820', '#6a3a7a'][Math.floor(rnd() * 5)]; g.fillRect(bx, sy + 5 - hh, 1, hh);
+      }
+      g.fillStyle = '#8a6438'; g.fillRect(x, y - 6, sw, 1); g.fillRect(x, y - 1, sw, 1);
+    }
+  } else if (kind === 'hoard') {
+    for (const [x, y] of spots(30)) {   // tas de pièces
+      const r = 2 + Math.floor(rnd() * 4);
+      blob(g, x, y, r, '#e8b830');
+      for (let k = 0; k < r * 2; k++) { g.fillStyle = rnd() < 0.3 ? '#fff8c0' : '#ffe070'; g.fillRect(x + Math.round((rnd() - 0.5) * r * 2), y + Math.round((rnd() - 0.6) * r), 1, 1); }
+    }
+    for (const [x, y] of spots(12)) stamp(g, x, y, CHEST, { O: INK, b: '#8a4a20', l: '#b0683a', y: '#ffd040' });
   } else if (kind === 'void') {
     for (let i = 0; i < (w * h) / 90; i++) {   // étoiles du vide
       const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h);
@@ -272,6 +329,15 @@ export function buildArena(w, h, zone, seed = 23) {
     for (let y = y0; y <= y0 + ph; y++) for (let x = x0; x <= x0 + pw; x++) {
       const edge = x === x0 || x === x0 + pw || y === y0 || y === y0 + ph, seam = x === x0 + 1 || x === x0 + pw - 1 || y === y0 + 1 || y === y0 + ph - 1;
       g.fillStyle = edge ? '#2e1f2a' : seam && (x + y) % 3 === 0 ? '#d8c0a0' : (x + y) % 2 ? col : mix(col, -0.08);
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+  if (T.carpet) {   // tapis rond sous le cercle central
+    const rr0 = Math.min(rx, ry) * 0.42;
+    for (let y = Math.floor(cy - rr0 - 2); y <= cy + rr0 + 2; y++) for (let x = Math.floor(cx - rr0 * 1.4 - 3); x <= cx + rr0 * 1.4 + 3; x++) {
+      const d = ((x - cx) / (rr0 * 1.4)) ** 2 + ((y - cy) / rr0) ** 2;
+      if (d > 1.08) continue;
+      g.fillStyle = d > 1 ? T.carpet[2] : d > 0.9 ? T.carpet[0] : Math.abs(Math.sqrt(d) - 0.6) < 0.03 ? T.carpet[2] : Math.sqrt(d) < 0.6 ? T.carpet[1] : T.carpet[0];
       g.fillRect(x, y, 1, 1);
     }
   }

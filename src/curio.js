@@ -1,5 +1,6 @@
 // Curiosités : cartes de créatures, boutique du vieux crapaud, quêtes et donjons.
 // Les données (save.curio) et les règles sont ici ; l'onglet « Curiosités » de l'Atelier aussi.
+import { ARENA_THEMES, DUNGEON_ROOMS } from './arenas.js';
 import { ENEMIES, ZONES, LEVELS, levelZone, HERO_ORDER, TIERS } from './data.js';
 
 // ---------- Cartes ----------
@@ -143,8 +144,9 @@ const DMECH = ['fire', 'guards', 'copies', 'armor', 'dash', 'spores', 'quake'];
 export function dungeonZone(base) {
   const tough = Object.keys(base.spawn).find(k => ENEMIES[k].role === 'tough') || 'golem', T = ENEMIES[tough];
   const mech = DMECH[Math.floor(Math.random() * DMECH.length)];
-  return { ...base, id: 'donjon', dungeon: true,
-    boss: { ...base.boss, name: 'Gardien : ' + T.name, lair: 'Donjon ' + (base.levelName || base.name).replace(/^(Les |Le |La )/, ''), hp: base.boss.hp * 0.7, value: base.boss.value * 2.5,
+  const room = DUNGEON_ROOMS[Math.floor(Math.random() * DUNGEON_ROOMS.length)];   // crypte, bibliothèque ou salle du trésor
+  return { ...base, id: 'donjon', dungeon: true, lairTheme: room,
+    boss: { ...base.boss, name: 'Gardien : ' + T.name, lair: ARENA_THEMES[room].name + ' · ' + (base.levelName || base.name).replace(/^(Les |Le |La )/, ''), hp: base.boss.hp * 0.7, value: base.boss.value * 2.5,
       mech, look: T.look || tough, tint: T.tint || T.color, color: T.color, duration: 120 } };
 }
 export { ZONES };
