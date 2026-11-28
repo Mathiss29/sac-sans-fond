@@ -672,8 +672,8 @@ export function buildMeadow(w, h, zone, seed = 7) {
   if (art && art.by.tree) {   // région peinte : un arbre sur trois (ils sont bien plus grands), des buissons entre eux
     for (const [x, y, r] of trees) {
       const v = rnd();
-      if (v < 0.3) put(g, art.by.tree, x, y + r, rnd);
-      else if (v < 0.48 && art.by.bush) put(g, art.by.bush, x, y + r, rnd);
+      if (v < 0.3) live(art.by.tree, x, y + r, rnd, 'tree', props);
+      else if (v < 0.48 && art.by.bush) live(art.by.bush, x, y + r, rnd, 'bush', props);
     }
   } else for (const [x, y, r] of trees) tree(g, x, y, r, zone.tree, rnd);
   return c;
@@ -722,22 +722,31 @@ function tree(g, x, y, r, col, rnd) {
 const PAINTED_REGIONS = {
   clairiere: ['tree', 'tree', 'tree', 'tree', 'tree', 'bush', 'bush', 'bush', 'rock', 'rock', 'rock', 'stump', 'flower', 'flower', 'flower', 'landmark'],
 };
+// Textures en plus (eau des étangs, terre des chemins), quand la région les a.
+const PAINTED_TEXTURES = {};
 const REGION_ART = {};
 export const regionArtReady = Promise.all(Object.entries(PAINTED_REGIONS).map(([id, kinds]) => {
   const img = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
   const base = `assets/sprites/regions/${id}/`;
-  return Promise.all([img(base + 'sol.png'), img(base + 'decor.png'), fetch(base + 'decor.json').then(r => r.json()).catch(() => null)]).then(([sol, atlas, meta]) => {
+  const tex = PAINTED_TEXTURES[id] || [];
+  return Promise.all([img(base + 'sol.png'), img(base + 'decor.png'), fetch(base + 'decor.json').then(r => r.json()).catch(() => null),
+    tex.includes('eau') ? img(base + 'eau.png') : null, tex.includes('chemin') ? img(base + 'chemin.png') : null]).then(([sol, atlas, meta, eau, chemin]) => {
     if (!sol || !atlas || !meta) return;
     const by = {};
     meta.forEach(([x, y, w, h], i) => { const k = kinds[i] || 'rock'; (by[k] = by[k] || []).push({ x, y, w, h }); });
-    REGION_ART[id] = { sol, atlas, by };
+    REGION_ART[id] = { sol, atlas, by, eau, chemin };
   });
 }));
 export const regionArtCount = () => Object.keys(REGION_ART).length;
 const regionArt = zone => REGION_ART[String(zone.id).replace(/2$/, '')];
 
 export function buildMap(w, h, zone, seed = 11) {
-  const art = regionArt(zone);
+  const art = regionArt(zone), props = [], flowers = [];
+  // élément animé (arbre, buisson, fleur) : dessiné à chaque image par render.js, pour qu'il bouge au vent
+  const live = (list, x, y, rnd, kind, out) => {
+    const e = list[Math.floor(rnd() * list.length)];
+    out.push({ e, x: Math.round(x), y: Math.round(y), flip: rnd() < 0.5, kind, ph: rnd() * 6.28, a: 1 });
+  };
   const put = (g, list, x, y, rnd, flip = rnd() < 0.5) => {   // élément peint posé par le pied (bas-centre)
     const e = list[Math.floor(rnd() * list.length)];
     g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
@@ -829,16 +838,16 @@ export function buildMap(w, h, zone, seed = 11) {
   }
   const PW = 3;
   g.fillStyle = dirtDark; for (const [x, y] of dots) g.fillRect(Math.round(x) - PW - 1, Math.round(y) - PW, PW * 2 + 2, PW * 2 + 1);
-  g.fillStyle = dirt; for (const [x, y] of dots) g.fillRect(Math.round(x) - PW, Math.round(y) - PW + 1, PW * 2, PW * 2 - 1);
-  g.fillStyle = dirtLight; for (let i = 0; i < dots.length; i += 7) { const [x, y] = dots[i]; g.fillRect(Math.round(x) - 1 + (i % 3), Math.round(y) - 1, 1, 1); }
+  g.fillStyle = art && art.chemin ? g.createPattern(art.chemin, 'repeat') : dirt; for (const [x, y] of dots) g.fillRect(Math.round(x) - PW, Math.round(y) - PW + 1, PW * 2, PW * 2 - 1);
+  g.fillStyle = dirtLight; for (let i = 0; !(art && art.chemin) && i < dots.length; i += 7) { const [x, y] = dots[i]; g.fillRect(Math.round(x) - 1 + (i % 3), Math.round(y) - 1, 1, 1); }
   for (const [x, y] of dots) mark(x, y, PW + 3);
 
   // clairière du campement (là où trône le sac)
-  const camp = Math.round(Math.min(w, h) * 0.04);
+  const camp = Math.round(Math.min(w, h) * 0.04), chemin = art && art.chemin ? g.createPattern(art.chemin, 'repeat') : null;
   for (let yy = -camp; yy <= camp; yy++) for (let xx = -camp * 1.4; xx <= camp * 1.4; xx++) {
     const d = (xx * xx) / (camp * camp * 1.96) + (yy * yy) / (camp * camp);
     if (d > 1) continue;
-    g.fillStyle = d > 0.86 ? dirtDark : d > 0.7 && rnd() < 0.25 ? dirtLight : dirt;
+    g.fillStyle = d > 0.86 ? dirtDark : art && art.chemin ? chemin : d > 0.7 && rnd() < 0.25 ? dirtLight : dirt;
     g.fillRect(cx + Math.round(xx), cy + Math.round(yy), 1, 1);
   }
   mark(cx, cy, Math.round(camp * 1.5));
@@ -846,17 +855,17 @@ export function buildMap(w, h, zone, seed = 11) {
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; blob(g, Math.round(cx + Math.cos(a) * camp * 1.5), Math.round(cy + Math.sin(a) * camp * 1.05), 1 + (i % 2), zone.rock, rnd); }
 
   // étangs
-  const water = zone.water || '#3f8fc8', wDark = mix(water, -0.35), wLight = mix(water, 0.45);
+  const water = zone.water || '#3f8fc8', wDark = mix(water, -0.35), wLight = mix(water, 0.45), eau = art && art.eau ? g.createPattern(art.eau, 'repeat') : null;
   for (const pond of ponds) {
     for (let yy = -pond.r; yy <= pond.r; yy++) for (let xx = -pond.r * 1.6; xx <= pond.r * 1.6; xx++) {
       const ang = Math.atan2(yy, xx), rr = 1 + Math.sin(ang * 3 + 1) * 0.12;
       const d = Math.sqrt((xx * xx) / 2.56 + yy * yy) / (pond.r * rr);
       if (d > 1) continue;
-      g.fillStyle = d > 0.9 ? '#24161e' : d > 0.8 ? mix(zone.ground[1], -0.2) : yy < -pond.r * 0.3 && d > 0.6 ? wLight : d > 0.55 ? water : wDark;
+      g.fillStyle = d > 0.9 ? '#24161e' : d > 0.8 ? mix(zone.ground[1], -0.2) : eau || (yy < -pond.r * 0.3 && d > 0.6 ? wLight : d > 0.55 ? water : wDark);
       g.fillRect(pond.x + Math.round(xx), pond.y + Math.round(yy), 1, 1);
     }
     g.fillStyle = wLight;
-    for (let i = 0; i < 14; i++) { const x = pond.x + Math.round((rnd() - 0.5) * pond.r * 2), y = pond.y + Math.round((rnd() - 0.5) * pond.r); g.fillRect(x, y, 3, 1); }
+    for (let i = 0; !eau && i < 14; i++) { const x = pond.x + Math.round((rnd() - 0.5) * pond.r * 2), y = pond.y + Math.round((rnd() - 0.5) * pond.r); g.fillRect(x, y, 3, 1); }
     mark(pond.x, pond.y, Math.round(pond.r * 1.7));
   }
 
@@ -887,7 +896,7 @@ export function buildMap(w, h, zone, seed = 11) {
   // fleurs et rochers sur l'herbe libre
   if (art) {   // région peinte : touffes de fleurs, rochers, souches et un ou deux repères (puits…)
     const A = art.by, free = (x, y, r) => x > 8 && y > 8 && x < w - 8 && y < h - 8 && !isBusy(x, y, r);
-    if (A.flower) for (let i = 0; i < (w * h) / 7000 / Math.max(0.5, Math.min(1, dens)); i++) { const x = rnd() * w, y = rnd() * h; if (free(x, y, 6)) put(g, A.flower, x, y, rnd); }
+    if (A.flower) for (let i = 0; i < (w * h) / 7000 / Math.max(0.5, Math.min(1, dens)); i++) { const x = rnd() * w, y = rnd() * h; if (free(x, y, 6)) live(A.flower, x, y, rnd, 'flower', flowers); }
     if (A.rock) for (let i = 0; i < (w * h) / 22000 * (kind === 'plaine' ? 2 : 1); i++) { const x = rnd() * w, y = rnd() * h; if (free(x, y, 12)) { put(g, A.rock, x, y, rnd); mark(x, y - 6, 10); } }
     if (A.stump) for (let i = 0; i < (w * h) / 90000; i++) { const x = rnd() * w, y = rnd() * h; if (free(x, y, 12)) { put(g, A.stump, x, y, rnd); mark(x, y - 6, 10); } }
     if (A.landmark) for (let n = 0, t = 0; n < 1 + (kind === 'ruines') && t < 60; t++) {
@@ -929,12 +938,13 @@ export function buildMap(w, h, zone, seed = 11) {
   if (art && art.by.tree) {   // région peinte : un arbre sur trois (ils sont bien plus grands), des buissons entre eux
     for (const [x, y, r] of trees) {
       const v = rnd();
-      if (v < 0.3) put(g, art.by.tree, x, y + r, rnd);
-      else if (v < 0.48 && art.by.bush) put(g, art.by.bush, x, y + r, rnd);
+      if (v < 0.3) live(art.by.tree, x, y + r, rnd, 'tree', props);
+      else if (v < 0.48 && art.by.bush) live(art.by.bush, x, y + r, rnd, 'bush', props);
     }
   } else for (const [x, y, r] of trees) tree(g, x, y, r, zone.tree, rnd);
 
-  return { c, camp: { x: cx, y: cy, r: camp }, boss, pond };
+  props.sort((a, b) => a.y - b.y);
+  return { c, camp: { x: cx, y: cy, r: camp }, boss, pond, props, flowers, atlas: art && art.atlas };
 }
 
 // Antre du boss : salle ronde de dalles, fissures de lave, cercle runique, braseros sur le pourtour.

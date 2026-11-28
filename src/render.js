@@ -431,6 +431,7 @@ export function render(g, world, dpr) {
   g.save(); g.translate(-camX, -camY);
   if (!arena) drawClouds(g, world, t, camX, camY);
   if (!arena) drawAreas(g, world, t);
+  if (!arena && map.flowers) drawProps(g, world, map, map.flowers, t, px, false);
   const r = world.run;
   if (arena) drawBraziers(g, map, t, px);
   else if (r && (world.phase === 'expedition' || world.phase === 'tear')) drawPortal(g, world, t, px);
@@ -691,6 +692,7 @@ export function render(g, world, dpr) {
     }
   }
   if (world.run && world.run.pet && world.stats.pet) drawPet(g, world.run.pet, t, px, world);
+  if (!arena && map.props) drawProps(g, world, map, map.props, t, px, true);   // arbres et buissons peints, devant les personnages
   // mirage : le gant scintille
   if (world.run && world.run.mirage > 0 && world.pointer.inside) {
     const pw = { x: world.pointer.x + world.cam.x, y: world.pointer.y + world.cam.y };
@@ -1000,6 +1002,38 @@ function drawBraziers(g, map, t, px) {
       g.fillRect(fx, fy, px * (ph < 0.5 ? 2 : 1), px * 2);
     }
   }
+}
+
+// Éléments peints des régions (arbres, buissons, fleurs) : ils se balancent au vent, et les arbres
+// deviennent transparents quand un héros, un ennemi ou le gant passe derrière.
+function drawProps(g, world, map, list, t, px, front) {
+  const cx0 = world.cam.x / px - 40, cx1 = (world.cam.x + world.w) / px + 40, cy0 = world.cam.y / px - 10, cy1 = (world.cam.y + world.h) / px + 80;
+  const ptr = world.pointer && world.pointer.inside ? { x: (world.pointer.x + world.cam.x) / px, y: (world.pointer.y + world.cam.y) / px } : null;
+  const wind = Math.sin(t * 0.4) * 0.5 + 0.5;   // rafales lentes
+  for (const p of list) {
+    const e = p.e;
+    if (p.x + e.w / 2 < cx0 || p.x - e.w / 2 > cx1 || p.y < cy0 || p.y - e.h > cy1) continue;
+    let hide = false;
+    if (front && p.kind === 'tree') {
+      const inside = (x, y) => x > p.x - e.w * 0.45 && x < p.x + e.w * 0.45 && y > p.y - e.h && y < p.y - 2;
+      if (ptr && inside(ptr.x, ptr.y)) hide = true;
+      for (let i = 0; !hide && i < world.heroes.length; i++) { const u = world.heroes[i]; if (inside(u.x / px, u.y / px)) hide = true; }
+      for (let i = 0; !hide && i < world.enemies.length; i++) { const u = world.enemies[i]; if (!u.dead && inside(u.x / px, u.y / px)) hide = true; }
+    }
+    p.a += ((hide ? 0.4 : 1) - p.a) * 0.15;
+    // balancement : le haut bouge d'un pixel d'art, le milieu d'un demi, le pied reste fixe
+    const amp = p.kind === 'tree' ? 1.4 : p.kind === 'bush' ? 0.8 : 1, sw = Math.sin(t * (p.kind === 'flower' ? 2.2 : 1.3) + p.ph) * amp * (0.5 + wind);
+    const bands = [[0, 0.35, 1], [0.35, 0.7, 0.5], [0.7, 1, 0]];
+    g.globalAlpha = p.a;
+    for (const [a, b, k] of bands) {
+      const y0 = Math.round(e.h * a), y1 = Math.round(e.h * b), off = Math.round(sw * k);
+      if (y1 <= y0) continue;
+      g.save(); g.translate(p.x * px, 0); if (p.flip) g.scale(-1, 1);
+      g.drawImage(map.atlas, e.x, e.y + y0, e.w, y1 - y0, Math.round(-e.w / 2 + off) * px, (p.y - e.h + y0) * px, e.w * px, (y1 - y0) * px);
+      g.restore();
+    }
+  }
+  g.globalAlpha = 1;
 }
 
 // Particules de l'antre (coordonnées de l'écran), selon le thème du boss.

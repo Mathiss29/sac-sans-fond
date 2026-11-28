@@ -27,8 +27,13 @@ def palette(a, n):
     im = Image.fromarray(a.clip(0, 255).astype(np.uint8)).quantize(n, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
     return np.array(im)
 
-zone, sol, decor = sys.argv[1:4]
+zone = sys.argv[1]
 dst = f'assets/sprites/regions/{zone}'; os.makedirs(dst, exist_ok=True)
+if sys.argv[2] in ('eau', 'chemin'):   # texture seule : python3 tools/convertir-region.py <zone> eau|chemin image.png
+    g, p = degrille(sys.argv[3]); g = palette(g, 32)
+    Image.fromarray(g.astype(np.uint8)).save(f'{dst}/{sys.argv[2]}.png')
+    print(sys.argv[2], g.shape[1], 'x', g.shape[0], f'(pixel {p:.2f})'); sys.exit()
+sol, decor = sys.argv[2:4]
 
 # ---- sol : on coupe une tuile entière et on adoucit les raccords en recollant les bords opposés
 g, p = degrille(sol)
