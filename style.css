@@ -585,6 +585,11 @@ button[disabled] { cursor: var(--cur) !important; }
 .cRefBtn .cost.no { color: #ff8a6a; }
 .cRefBtn[disabled] { opacity: .6; cursor: default; }
 .cReserve { overflow: hidden; }
+.cLuck { display: flex; align-items: center; gap: 8px; margin: -2px 0 2px; font-size: 11px; color: #c07aff; cursor: help; }
+.cLuck .k { font: 400 10px var(--ui); text-transform: uppercase; letter-spacing: .06em; }
+.cLuck .tr { flex: 1; height: 6px; background: #1a1f17; border: 1px solid #4d5643; }
+.cLuck .tr i { display: block; height: 100%; background: linear-gradient(90deg, #7a4aa8, #c07aff); box-shadow: 0 0 6px #c07aff; }
+.cLuck b { font-weight: 400; color: #e0c0ff; }
 .cGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; overflow: auto; align-content: start; }
 .cItem { position: relative; aspect-ratio: 1; padding: 2px; background: #1a1f17; border: 2px solid color-mix(in srgb, var(--r, #2f362a) 75%, #1a1f17); box-shadow: inset 0 0 10px color-mix(in srgb, var(--r, transparent) 22%, transparent); cursor: pointer; }
 .cItem.empty { border-color: #2f362a; box-shadow: none; cursor: default; }

@@ -707,8 +707,8 @@ function maybePouch(world, e) {
   const s = world.stats, r = world.run, gc = world.gearCtx;
   if (!s.gearOn || !gc || !r) return;
   r.pouches = r.pouches || 0;
-  // besace en or : un feu follet doré sur quatre, une fois par expédition, épique ou mieux
-  if (e.gold && !r.goldPouch && Math.random() < 0.25) { r.goldPouch = true; dropPouch(world, e, rollItem(gc, 0, Math.random, 2), true); return; }
+  // besace en or : un feu follet doré sur quatre, une fois par expédition ; rare ou mieux, puis épique ou mieux dès la 4e région
+  if (e.gold && !r.goldPouch && Math.random() < 0.25) { r.goldPouch = true; dropPouch(world, e, rollItem(gc, 0, Math.random, (gc.zone || 0) >= 3 ? 2 : 1), true); return; }
   let ch = (e.boss ? 1 : e.event ? DROP.event : e.gold ? DROP.gold : DROP.chance) * (s.dropMult || 1);
   if (gc.first && !r.pouches && r.kills >= 20) ch = 1;   // première expédition armée : une besace garantie
   if (!e.boss && r.pouches >= DROP.perRun) return;

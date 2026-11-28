@@ -4,12 +4,12 @@
 import { HEROES, HERO_ORDER } from './data.js';
 
 export const RARITIES = [
-  { id: 'commune', name: 'Commune', color: '#c4c8b2', mult: 1, weight: 62, shards: 1 },
-  { id: 'rare', name: 'Rare', color: '#5fb8ff', mult: 1.8, weight: 28, shards: 3 },
-  { id: 'epique', name: 'Épique', color: '#c07aff', mult: 3, weight: 8, shards: 8 },
-  { id: 'legendaire', name: 'Légendaire', color: '#ff9a3d', mult: 5, weight: 2, shards: 20 },
+  { id: 'commune', name: 'Commune', color: '#c4c8b2', mult: 1, shards: 1 },
+  { id: 'rare', name: 'Rare', color: '#5fb8ff', mult: 1.8, shards: 3 },
+  { id: 'epique', name: 'Épique', color: '#c07aff', mult: 3, shards: 8 },
+  { id: 'legendaire', name: 'Légendaire', color: '#ff9a3d', mult: 5, shards: 20 },
   // mythique : seulement après 2 victoires contre un boss ; porte un effet unique (voir MYTHS)
-  { id: 'mythique', name: 'Mythique', color: '#ff4a5a', mult: 7, weight: 0.5, shards: 50 },
+  { id: 'mythique', name: 'Mythique', color: '#ff4a5a', mult: 7, shards: 50 },
 ];
 export const MYTHIC = 4;
 
@@ -214,12 +214,28 @@ export const itemValue = (it, refine = 0) => itemEffects(it, refine)[0][1];
 export const itemText = (it, refine = 0) => itemEffects(it, refine).map(([st, v]) => STAT_TEXT[st](String(v).replace('.', ','))).join(' · ');
 export const mythText = it => it.myth ? `✦ ${MYTHS[it.myth].title} : ${MYTHS[it.myth].text}` : '';
 
-// Tirage d'un objet. ctx = { lines: lignées possédées, charms: charmes débloqués, ilvl, mythic: mythique possible }
-// minRarity : rareté minimale (besace en or : épique ou mieux)
+// Courbe de rareté : les raretés se débloquent en avançant dans le monde.
+// zone : région (0 = Clairière … 9 = Néant) ; hard : niveau II ; luck : besaces d'affilée sans épique.
+// Renvoie un poids par rareté, en % (la commune prend le reste).
+export const LUCK_STEP = 0.5, LUCK_MAX = 30;   // compteur de chance : +0,5 point d'épique par besace ratée, 15 points au plus
+export function rarityWeights(ctx = {}) {
+  const z = Math.max(0, ctx.zone || 0), hard = ctx.hard ? 1.5 : 1;
+  const rare = (18 + 2 * z) * hard;
+  const epic = z >= 1 ? (3 + 0.5 * (z - 1)) * hard + LUCK_STEP * Math.min(LUCK_MAX, ctx.luck || 0) : 0;
+  const leg = z >= 3 ? (1 + (z - 3) / 3) * hard : 0;
+  const myth = ctx.mythic && ctx.hard ? 0.5 : 0;
+  return [Math.max(0, 100 - rare - epic - leg - myth), rare, epic, leg, myth];
+}
+
+// Tirage d'un objet. ctx = { lines: lignées possédées, charms: charmes débloqués, ilvl, zone, hard, mythic, gear (pour le compteur de chance) }
+// minRarity : rareté minimale (besace en or, quêtes, donjons)
 export function rollItem(ctx, id, rnd = Math.random, minRarity = 0) {
-  const pool = RARITIES.map((r, i) => (i < minRarity || (i === MYTHIC && !ctx.mythic) ? 0 : r.weight));
+  const g = ctx.gear, base = rarityWeights({ ...ctx, luck: g ? g.luck || 0 : 0 });
+  const pool = base.map((w, i) => (i < minRarity ? 0 : w));
+  if (!pool.some(w => w > 0)) pool[minRarity] = 1;
   let w = rnd() * pool.reduce((t, x) => t + x, 0), rarity = minRarity;
   for (let i = 0; i < pool.length; i++) { if (!pool[i]) continue; w -= pool[i]; if (w <= 0) { rarity = i; break; } }
+  if (g && !minRarity && base[2] > 0) g.luck = rarity >= 2 ? 0 : Math.min(LUCK_MAX, (g.luck || 0) + 1);
   const lines = ctx.lines.length ? ctx.lines : ['archer'];
   const weapon = !ctx.charms || rnd() < 0.5;
   const power = Math.max(1, Math.round(10 * RARITIES[rarity].mult * (1 + 0.2 * (ctx.ilvl || 0)) * (0.9 + 0.2 * rnd())));

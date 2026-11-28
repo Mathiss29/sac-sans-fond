@@ -1,7 +1,7 @@
 // Onglet Compagnie : équipement des lignées, forge (affinage), réserve et recyclage ; écran « Sers-toi ! ».
 import { HEROES, HERO_ORDER } from './data.js';
 import { TREE_ICONS, treeIcons } from './sprites.js';
-import { TROPHY_RARITY, RARITIES, GEAR_ICONS, ICON_FALLBACK, WEAPONS, KINDS, CHARM_KINDS, SETS, MYTHS, setOf, setCount, mythText, albumKey, albumBonus, ALBUM_STEP, STAT_TEXT, SLOTS, reserveSize, rerollCost, rerollAlt, REFINE_MAX, CATALOG_SIZE, gearOf, itemName, itemIcon, itemText, itemEffects,
+import { TROPHY_RARITY, RARITIES, GEAR_ICONS, ICON_FALLBACK, WEAPONS, KINDS, CHARM_KINDS, SETS, MYTHS, setOf, setCount, mythText, albumKey, albumBonus, ALBUM_STEP, STAT_TEXT, SLOTS, reserveSize, rerollCost, rerollAlt, REFINE_MAX, CATALOG_SIZE, LUCK_MAX, LUCK_STEP, gearOf, itemName, itemIcon, itemText, itemEffects,
   isBetter, refineCost, refineChance, gearBonus, FORGE_TITLES, forgeTitles, forgeBest, forgeTitleText } from './gear.js';
 
 const $ = id => document.getElementById(id);
@@ -340,6 +340,15 @@ function renderReserve(g) {
   const sh = h('span', 'shards num'); sh.append(iconEl('shard', 'mIco'), ' ' + C.fmt(g.shards)); sh.title = 'Éclats : obtenus en recyclant, servent à l\'affinage';
   top.append(sh);
   col.append(top);
+  // compteur de chance : chaque besace sans épique rapproche la suivante
+  const luck = Math.min(LUCK_MAX, g.luck || 0);
+  if (luck > 0) {
+    const lk = h('div', 'cLuck'); lk.title = 'Chaque besace sans objet épique augmente la chance d\'en trouver un. Elle retombe à zéro quand un épique tombe.';
+    const bar = h('i', ''); bar.style.width = (100 * luck / LUCK_MAX) + '%';
+    const tr = h('span', 'tr'); tr.append(bar);
+    lk.append(h('span', 'k', 'Chance d\'épique'), tr, h('b', 'num', `+${String(luck * LUCK_STEP).replace('.', ',')} %`));
+    col.append(lk);
+  }
   // tri et filtres
   const bar = h('div', 'cFilters');
   const filters = [['all', 'Tout'], ...owned().map(k => [k, HEROES[k].plural]), ['charm', 'Charmes'], ['new', 'Nouveaux'], ['locked', '🔒']];
