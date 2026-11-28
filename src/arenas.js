@@ -279,8 +279,28 @@ function props(g, kind, w, h, inFloor, rnd, T) {
   }
 }
 
+// Décors peints (images ChatGPT converties) : assets/sprites/antres/<thème>.png. Sans image, la salle est dessinée en code.
+// Ajouter ici le thème quand son image est prête.
+const PAINTED = [];
+export const ARENA_IMAGES = {};
+export const arenaImagesReady = Promise.all(PAINTED.map(id => new Promise(ok => {
+  const im = new Image();
+  im.onload = () => { ARENA_IMAGES[id] = im; ok(); }; im.onerror = () => ok();
+  im.src = `assets/sprites/antres/${id}.png`;
+})));
+function paintedArena(w, h, T, im) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  const k = Math.max(w / im.width, h / im.height), dw = Math.ceil(im.width * k), dh = Math.ceil(im.height * k);   // couvre toute la salle
+  g.drawImage(im, Math.floor((w - dw) / 2), Math.floor((h - dh) / 2), dw, dh);
+  const cx = w / 2, cy = h * 0.52, braziers = (T.lights || []).map(([x, y, soft]) => ({ x: Math.round((w - dw) / 2 + x * dw), y: Math.round((h - dh) / 2 + y * dh), soft }));
+  return { c, braziers, center: { x: cx, y: cy }, theme: T, painted: true };
+}
+
 export function buildArena(w, h, zone, seed = 23) {
   const T = arenaTheme(zone);
+  const id = Object.keys(ARENA_THEMES).find(k => ARENA_THEMES[k] === T);
+  if (ARENA_IMAGES[id]) return paintedArena(w, h, T, ARENA_IMAGES[id]);
   let s = seed;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
