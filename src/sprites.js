@@ -723,7 +723,7 @@ const PAINTED_REGIONS = {
   clairiere: ['tree', 'tree', 'tree', 'tree', 'tree', 'bush', 'bush', 'bush', 'rock', 'rock', 'rock', 'stump', 'flower', 'flower', 'flower', 'landmark'],
 };
 // Textures en plus (eau des étangs, terre des chemins), quand la région les a.
-const PAINTED_TEXTURES = {};
+const PAINTED_TEXTURES = { clairiere: ['eau', 'chemin'] };
 const REGION_ART = {};
 export const regionArtReady = Promise.all(Object.entries(PAINTED_REGIONS).map(([id, kinds]) => {
   const img = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
@@ -857,11 +857,18 @@ export function buildMap(w, h, zone, seed = 11) {
   // étangs
   const water = zone.water || '#3f8fc8', wDark = mix(water, -0.35), wLight = mix(water, 0.45), eau = art && art.eau ? g.createPattern(art.eau, 'repeat') : null;
   for (const pond of ponds) {
-    for (let yy = -pond.r; yy <= pond.r; yy++) for (let xx = -pond.r * 1.6; xx <= pond.r * 1.6; xx++) {
+    for (let yy = -pond.r * 1.15; yy <= pond.r * 1.15; yy++) for (let xx = -pond.r * 1.85; xx <= pond.r * 1.85; xx++) {
       const ang = Math.atan2(yy, xx), rr = 1 + Math.sin(ang * 3 + 1) * 0.12;
       const d = Math.sqrt((xx * xx) / 2.56 + yy * yy) / (pond.r * rr);
       if (d > 1) continue;
-      g.fillStyle = d > 0.9 ? '#24161e' : d > 0.8 ? mix(zone.ground[1], -0.2) : eau || (yy < -pond.r * 0.3 && d > 0.6 ? wLight : d > 0.55 ? water : wDark);
+      if (eau) {   // eau peinte : liseré fin, berge de terre, bord peu profond plus clair
+        const px = (1 - d) * pond.r;
+        g.fillStyle = px < 1 ? '#2a3a2a' : px < 3.5 ? (chemin || mix(zone.ground[1], -0.2)) : px < 4.5 ? '#1e4a4a' : eau;
+        g.fillRect(pond.x + Math.round(xx), pond.y + Math.round(yy), 1, 1);
+        if (px >= 4.5 && px < 8) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(pond.x + Math.round(xx), pond.y + Math.round(yy), 1, 1); }
+        continue;
+      }
+      g.fillStyle = d > 0.9 ? '#24161e' : d > 0.8 ? mix(zone.ground[1], -0.2) : yy < -pond.r * 0.3 && d > 0.6 ? wLight : d > 0.55 ? water : wDark;
       g.fillRect(pond.x + Math.round(xx), pond.y + Math.round(yy), 1, 1);
     }
     g.fillStyle = wLight;
