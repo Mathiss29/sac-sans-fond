@@ -41,6 +41,8 @@ const ICE = tiles(15, 9, '#7aa8c8', ['#9cc6e2', '#a6cee8', '#92bedc']);
 export const ARENA_THEMES = {
   clairiere: {   // Antre du Brasier : la salle de lave d'origine
     bg: '#1a0f12', glow: 'rgba(255,150,70,.7)', fx: 'embers', ring: ['#7a3a2a', '#c0582c'],
+    // décor peint : lueurs posées sur ses braseros et ses coulées de lave (fractions de l'image)
+    lights: [[0.221, 0.12, 1], [0.397, 0.11, 1], [0.613, 0.11, 1], [0.79, 0.12, 1], [0.07, 0.2, 1], [0.93, 0.2, 1], [0.04, 0.9, 1], [0.96, 0.9, 1]],
     rock: ['#2a1a1e', '#33202a', '#211418'], boulder: '#4a3438', wall: ['#5c4448', INK],
     floor: tiles(9, 6, '#33242a', ['#5a4446', '#4e3a3c', '#634b4a'], '#6e5654'),
     pool: [INK, '#e0461e', '#ff7a2c', '#ffd25a', '#fff0b0'], cracks: [INK, '#ff7a2c', '#ffd25a'],
@@ -281,7 +283,7 @@ function props(g, kind, w, h, inFloor, rnd, T) {
 
 // Décors peints (images ChatGPT converties) : assets/sprites/antres/<thème>.png. Sans image, la salle est dessinée en code.
 // Ajouter ici le thème quand son image est prête.
-const PAINTED = [];
+const PAINTED = ['clairiere'];
 export const ARENA_IMAGES = {};
 export const arenaImagesReady = Promise.all(PAINTED.map(id => new Promise(ok => {
   const im = new Image();
