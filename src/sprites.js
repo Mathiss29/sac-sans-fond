@@ -644,10 +644,12 @@ export function buildMeadow(w, h, zone, seed = 7) {
     }
   }
   // brins d'herbe
-  g.fillStyle = zone.ground[1];
-  for (let i = 0; i < (w * h) / 40; i++) { const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h); g.fillRect(x, y, 1, 2); if (rnd() < 0.4) g.fillRect(x + 1, y + 1, 1, 1); }
-  g.fillStyle = zone.patch;
-  for (let i = 0; i < (w * h) / 120; i++) g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 1, 1);
+  if (!art) {
+    g.fillStyle = zone.ground[1];
+    for (let i = 0; i < (w * h) / 40; i++) { const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h); g.fillRect(x, y, 1, 2); if (rnd() < 0.4) g.fillRect(x + 1, y + 1, 1, 1); }
+    g.fillStyle = zone.patch;
+    for (let i = 0; i < (w * h) / 120; i++) g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 1, 1);
+  }
   // fleurs
   for (let i = 0; i < (w * h) / 700; i++) {
     const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h);
@@ -667,7 +669,13 @@ export function buildMeadow(w, h, zone, seed = 7) {
     trees.push([Math.round(x), Math.round(y), 6 + Math.floor(rnd() * 5)]);
   }
   trees.sort((a, b) => a[1] - b[1]);
-  for (const [x, y, r] of trees) tree(g, x, y, r, zone.tree, rnd);
+  if (art && art.by.tree) {   // région peinte : un arbre sur trois (ils sont bien plus grands), des buissons entre eux
+    for (const [x, y, r] of trees) {
+      const v = rnd();
+      if (v < 0.3) put(g, art.by.tree, x, y + r, rnd);
+      else if (v < 0.48 && art.by.bush) put(g, art.by.bush, x, y + r, rnd);
+    }
+  } else for (const [x, y, r] of trees) tree(g, x, y, r, zone.tree, rnd);
   return c;
 }
 
@@ -709,7 +717,33 @@ function tree(g, x, y, r, col, rnd) {
 // Grande map d'une région : chemins de terre, bosquets, étang, clairière du campement au centre,
 // clairière sombre du boss dans un coin. Dessinée en basse résolution (1 pixel = 1 pixel d'art).
 // Renvoie le canvas et quelques repères (en pixels d'art) pour le jeu et la mini-map.
+// Régions peintes (images ChatGPT converties par tools/convertir-region.py) : sol qui se répète + planche d'éléments.
+// kinds : rôle de chaque élément de la planche, dans l'ordre de lecture.
+const PAINTED_REGIONS = {
+  clairiere: ['tree', 'tree', 'tree', 'tree', 'tree', 'bush', 'bush', 'bush', 'rock', 'rock', 'rock', 'stump', 'flower', 'flower', 'flower', 'landmark'],
+};
+const REGION_ART = {};
+export const regionArtReady = Promise.all(Object.entries(PAINTED_REGIONS).map(([id, kinds]) => {
+  const img = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  const base = `assets/sprites/regions/${id}/`;
+  return Promise.all([img(base + 'sol.png'), img(base + 'decor.png'), fetch(base + 'decor.json').then(r => r.json()).catch(() => null)]).then(([sol, atlas, meta]) => {
+    if (!sol || !atlas || !meta) return;
+    const by = {};
+    meta.forEach(([x, y, w, h], i) => { const k = kinds[i] || 'rock'; (by[k] = by[k] || []).push({ x, y, w, h }); });
+    REGION_ART[id] = { sol, atlas, by };
+  });
+}));
+export const regionArtCount = () => Object.keys(REGION_ART).length;
+const regionArt = zone => REGION_ART[String(zone.id).replace(/2$/, '')];
+
 export function buildMap(w, h, zone, seed = 11) {
+  const art = regionArt(zone);
+  const put = (g, list, x, y, rnd, flip = rnd() < 0.5) => {   // élément peint posé par le pied (bas-centre)
+    const e = list[Math.floor(rnd() * list.length)];
+    g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1);
+    g.drawImage(art.atlas, e.x, e.y, e.w, e.h, -Math.round(e.w / 2), -e.h, e.w, e.h); g.restore();
+    return e;
+  };
   const lay = zone.layout || { seed, fx: false, fy: false, kind: 'bosquets' }, kind = lay.kind;
   let s = lay.seed % 2147483646 + 1;
   const mx = f => (lay.fx ? 1 - f : f), my = f => (lay.fy ? 1 - f : f);
@@ -734,17 +768,20 @@ export function buildMap(w, h, zone, seed = 11) {
 
   // sol et taches d'herbe
   g.fillStyle = zone.ground[0]; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < (w * h) / 2200; i++) {
+  if (art) { g.fillStyle = g.createPattern(art.sol, 'repeat'); g.fillRect(0, 0, w, h); }
+  else for (let i = 0; i < (w * h) / 2200; i++) {
     const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h), r = 5 + Math.floor(rnd() * 14);
     g.fillStyle = rnd() < 0.5 ? zone.patch : zone.ground[1];
     for (let yy = -r; yy <= r; yy++) for (let xx = -r * 2; xx <= r * 2; xx++) {
       if ((xx * xx) / 4 + yy * yy <= r * r * (0.8 + rnd() * 0.3)) g.fillRect(x + xx, y + yy, 1, 1);
     }
   }
-  g.fillStyle = zone.ground[1];
-  for (let i = 0; i < (w * h) / 40; i++) { const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h); g.fillRect(x, y, 1, 2); if (rnd() < 0.4) g.fillRect(x + 1, y + 1, 1, 1); }
-  g.fillStyle = zone.patch;
-  for (let i = 0; i < (w * h) / 120; i++) g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 1, 1);
+  if (!art) {
+    g.fillStyle = zone.ground[1];
+    for (let i = 0; i < (w * h) / 40; i++) { const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h); g.fillRect(x, y, 1, 2); if (rnd() < 0.4) g.fillRect(x + 1, y + 1, 1, 1); }
+    g.fillStyle = zone.patch;
+    for (let i = 0; i < (w * h) / 120; i++) g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 1, 1);
+  }
 
   const cx = Math.round(w / 2), cy = Math.round(h / 2);
   const bat = (zone.boss && zone.boss.at) || [mx(0.84), my(0.2)];
@@ -848,14 +885,23 @@ export function buildMap(w, h, zone, seed = 11) {
   const dens = { foret: 2.1, plaine: 0.35, ruines: 0.8, lacs: 0.8 }[kind] || 1;
 
   // fleurs et rochers sur l'herbe libre
-  for (let i = 0; i < (w * h) / 600 / Math.max(0.5, Math.min(1, dens)); i++) {
+  if (art) {   // région peinte : touffes de fleurs, rochers, souches et un ou deux repères (puits…)
+    const A = art.by, free = (x, y, r) => x > 8 && y > 8 && x < w - 8 && y < h - 8 && !isBusy(x, y, r);
+    if (A.flower) for (let i = 0; i < (w * h) / 7000 / Math.max(0.5, Math.min(1, dens)); i++) { const x = rnd() * w, y = rnd() * h; if (free(x, y, 6)) put(g, A.flower, x, y, rnd); }
+    if (A.rock) for (let i = 0; i < (w * h) / 22000 * (kind === 'plaine' ? 2 : 1); i++) { const x = rnd() * w, y = rnd() * h; if (free(x, y, 12)) { put(g, A.rock, x, y, rnd); mark(x, y - 6, 10); } }
+    if (A.stump) for (let i = 0; i < (w * h) / 90000; i++) { const x = rnd() * w, y = rnd() * h; if (free(x, y, 12)) { put(g, A.stump, x, y, rnd); mark(x, y - 6, 10); } }
+    if (A.landmark) for (let n = 0, t = 0; n < 1 + (kind === 'ruines') && t < 60; t++) {
+      const x = w * (0.15 + rnd() * 0.7), y = h * (0.15 + rnd() * 0.7);
+      if (free(x, y, 24) && Math.hypot(x - cx, y - cy) > Math.min(w, h) * 0.2) { put(g, A.landmark, x, y, rnd, false); mark(x, y - 15, 26); n++; }
+    }
+  } else for (let i = 0; i < (w * h) / 600 / Math.max(0.5, Math.min(1, dens)); i++) {
     const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h);
     if (isBusy(x, y)) continue;
     g.fillStyle = zone.flower[Math.floor(rnd() * zone.flower.length)];
     g.fillRect(x - 1, y, 1, 1); g.fillRect(x + 1, y, 1, 1); g.fillRect(x, y - 1, 1, 1); g.fillRect(x, y + 1, 1, 1);
     g.fillStyle = '#f2b33d'; g.fillRect(x, y, 1, 1);
   }
-  for (let i = 0; i < (w * h) / 5000 * (kind === 'plaine' ? 2.2 : 1); i++) {
+  for (let i = 0; !art && i < (w * h) / 5000 * (kind === 'plaine' ? 2.2 : 1); i++) {
     const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h);
     if (!isBusy(x, y, 3)) blob(g, x, y, 2 + Math.floor(rnd() * 3), zone.rock, rnd);
   }
@@ -880,7 +926,13 @@ export function buildMap(w, h, zone, seed = 11) {
     tryTree(x, y);
   }
   trees.sort((a, b) => a[1] - b[1]);
-  for (const [x, y, r] of trees) tree(g, x, y, r, zone.tree, rnd);
+  if (art && art.by.tree) {   // région peinte : un arbre sur trois (ils sont bien plus grands), des buissons entre eux
+    for (const [x, y, r] of trees) {
+      const v = rnd();
+      if (v < 0.3) put(g, art.by.tree, x, y + r, rnd);
+      else if (v < 0.48 && art.by.bush) put(g, art.by.bush, x, y + r, rnd);
+    }
+  } else for (const [x, y, r] of trees) tree(g, x, y, r, zone.tree, rnd);
 
   return { c, camp: { x: cx, y: cy, r: camp }, boss, pond };
 }

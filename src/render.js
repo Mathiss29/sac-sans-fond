@@ -5,11 +5,11 @@ const UI_FONT = "'Silkscreen', 'Pixelify Sans', monospace";
 import { bagPos, canDrop, gloveRadius, attractionActive, focusActive, FOCUS_R, portalPos, RARITIES } from './game.js';
 
 import { petSprite, treatSprite, accSprite, ACCESSORIES, PET_RARITIES, SPECIES } from './pets.js';
-import { buildSprites, loadHeroSheets, loadMonsterSheets, bagSprite, buildMap, portalSprite } from './sprites.js';
+import { buildSprites, loadHeroSheets, loadMonsterSheets, bagSprite, buildMap, portalSprite, regionArtReady, regionArtCount } from './sprites.js';
 import { buildArena, arenaImagesReady, ARENA_IMAGES } from './arenas.js';
 
 const SPR = buildSprites();
-export const heroSheetsReady = Promise.all([arenaImagesReady, loadHeroSheets(), loadMonsterSheets().then(() => { for (const k in iconCache) delete iconCache[k]; for (const k in tintCache) delete tintCache[k]; })]);
+export const heroSheetsReady = Promise.all([arenaImagesReady, regionArtReady, loadHeroSheets(), loadMonsterSheets().then(() => { for (const k in iconCache) delete iconCache[k]; for (const k in tintCache) delete tintCache[k]; })]);
 
 // Taille d'un pixel d'art à l'écran : 2 en général (vue large), 3 sur très grand écran.
 export function pixelSize(w, h) { return Math.max(2, Math.min(4, Math.floor(Math.min(w, h) / 420))); }
@@ -19,7 +19,7 @@ let mapInfo = null, mapKey = '', vig = null, vigKey = '';
 export function getMap(world) {
   const px = pixelSize(world.w, world.h);
   const arena = world.mode === 'arena';
-  const key = `${arena ? 'antre:' + (world.zone.lairTheme || world.zone.id) + ':' + Object.keys(ARENA_IMAGES).length : world.zone.id + '#' + (world.zone.layout ? world.zone.layout.seed + world.zone.layout.kind : 0)}@${px}:${world.mapW}x${world.mapH}`;
+  const key = `${arena ? 'antre:' + (world.zone.lairTheme || world.zone.id) + ':' + Object.keys(ARENA_IMAGES).length : regionArtCount() + ':' + world.zone.id + '#' + (world.zone.layout ? world.zone.layout.seed + world.zone.layout.kind : 0)}@${px}:${world.mapW}x${world.mapH}`;
   if (key !== mapKey) {
     mapInfo = arena ? buildArena(Math.ceil(world.mapW / px), Math.ceil(world.mapH / px), world.zone)
       : buildMap(Math.ceil(world.mapW / px), Math.ceil(world.mapH / px), world.zone);
