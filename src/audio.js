@@ -110,7 +110,10 @@ const TRACKS = {
   gel: 'assets/music/expedition-gel.mp3',   // « Frostpeak Ascent »
   desert: 'assets/music/expedition-desert.mp3',   // « Copper Dunes Caravan »
   grotte: 'assets/music/expedition-grotte.mp3',   // « Crystal Hollow Echoes »
-  // À venir, branchés dès que le fichier existe : régions (lumi, enfers, ciel, neant),
+  lumi: 'assets/music/expedition-lumi.mp3',   // « Glowmoss Lullaby »
+  enfers: 'assets/music/expedition-enfers.mp3',   // « Brimstone March »
+  ciel: 'assets/music/expedition-ciel.mp3',   // « Skyward Isles »
+  // À venir, branchés dès que le fichier existe : régions (neant),
   // versions nuit du niveau II (<région>_nuit), thème de chaque antre (boss_<région>), donjon.
 };
 // Noms affichés dans le juke-box de l'Épopée, dans l'ordre.
@@ -119,7 +122,7 @@ export const TRACK_TITLES = [
   ['expedition', 'Arpège fantasy', 'Expédition'], ['matin', 'Clairière du matin', 'Clairière'], ['minuit', 'Clairière de minuit', 'Clairière'],
   ['marais', 'Swamp Quest', 'Marais brumeux'], ['automne', 'Autumn Quest', 'Bois d\'automne'], ['gel', 'Frostpeak Ascent', 'Cimes gelées'],
   ['desert', 'Copper Dunes Caravan', 'Désert de cuivre'], ['grotte', 'Crystal Hollow Echoes', 'Grottes de cristal'],
-  ['lumi', 'Glowmoss Lullaby Woods', 'Forêt luminescente'], ['enfers', 'Brimstone March', 'Les Enfers'],
+  ['lumi', 'Glowmoss Lullaby', 'Forêt luminescente'], ['enfers', 'Brimstone March', 'Les Enfers'],
   ['ciel', 'Skyward Isles', 'Îles célestes'], ['neant', 'Hollow of the Bag', 'Le Néant'],
   ['boss', 'Rage des démons', 'Antres de boss'], ['donjon', 'Torchlit Depths', 'Donjons'],
 ];
