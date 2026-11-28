@@ -197,6 +197,12 @@ button.card.sel { border-color: var(--gold); box-shadow: 0 0 14px rgba(255, 207,
 .node.t-cls .badge { background: #e6c3ff; letter-spacing: -1px; }
 .branchLbl { font-size: 11px; letter-spacing: .12em; opacity: 1; transform: translate(-50%, -50%); }
 #info { position: absolute; z-index: 5; margin: 0; width: min(300px, calc(100% - 32px)); pointer-events: none; padding: 10px 12px; gap: 5px; box-shadow: 0 8px 24px rgba(0, 0, 0, .55); }
+#info { opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity .14s ease-out, transform .14s ease-out, visibility 0s linear .14s; }
+#info.show { opacity: 1; visibility: visible; transform: none; transition: opacity .14s ease-out, transform .14s ease-out, visibility 0s; }
+#infoLink { --c: #ffcf4a; position: absolute; z-index: 4; height: 2px; pointer-events: none; background: var(--c); box-shadow: 0 0 0 1px rgba(0,0,0,.6); opacity: 0; transition: opacity .14s ease-out; }
+#infoLink::before { content: ''; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; background: var(--c); transform: rotate(45deg); box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+#infoLink.flip::before { left: auto; right: -3px; }
+#infoLink.show { opacity: 1; }
 #info .btn { pointer-events: auto; font-size: 17px; padding: 7px 14px; }
 #info h3 { font-size: 19px; }
 #info p { font-size: 14px; }
