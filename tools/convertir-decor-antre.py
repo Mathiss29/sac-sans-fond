@@ -10,14 +10,13 @@ N = int(sys.argv[3]) if len(sys.argv) > 3 else 64
 rgb = np.array(Image.open(src).convert('RGB')).astype(float)
 L = rgb.mean(2)
 
-def grid(d):   # période et phase des bords de pixels
-    best = (0, 4, 0)
-    for p in np.arange(3.0, 12.0, 0.01):
-        z = (d * np.exp(2j * np.pi * (np.arange(len(d)) % p) / p)).sum() / d.sum()
-        if abs(z) > best[0]: best = (abs(z), p, (np.angle(z) / (2 * np.pi) * p) % p)
-    return best[1], best[2]
-px, ox = grid(np.abs(np.diff(L, axis=1)).sum(0))
-py, oy = grid(np.abs(np.diff(L, axis=0)).sum(1))
+# pixels carrés : une seule période pour x et y (entre 5 et 9 px, ce que sort ChatGPT), phase propre à chaque axe
+dx, dy = np.abs(np.diff(L, axis=1)).sum(0), np.abs(np.diff(L, axis=0)).sum(1)
+def z(d, p): return (d * np.exp(2j * np.pi * (np.arange(len(d)) % p) / p)).sum() / d.sum()
+lo, hi = (float(a) for a in (sys.argv[4], sys.argv[5])) if len(sys.argv) > 5 else (5.0, 9.0)
+best = max(np.arange(lo, hi, 0.01), key=lambda p: abs(z(dx, p)) + abs(z(dy, p)))
+px = py = best
+ox = (np.angle(z(dx, px)) / (2 * np.pi) * px) % px; oy = (np.angle(z(dy, py)) / (2 * np.pi) * py) % py
 H, W = L.shape
 xs = np.arange(ox + 0.5, W - 1, px); ys = np.arange(oy + 0.5, H - 1, py)
 out = np.zeros((len(ys) - 1, len(xs) - 1, 3), np.uint8)

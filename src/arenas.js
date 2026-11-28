@@ -41,8 +41,6 @@ const ICE = tiles(15, 9, '#7aa8c8', ['#9cc6e2', '#a6cee8', '#92bedc']);
 export const ARENA_THEMES = {
   clairiere: {   // Antre du Brasier : la salle de lave d'origine
     bg: '#1a0f12', glow: 'rgba(255,150,70,.7)', fx: 'embers', ring: ['#7a3a2a', '#c0582c'],
-    // décor peint : lueurs posées sur ses braseros et ses coulées de lave (fractions de l'image)
-    lights: [[0.221, 0.12, 1], [0.397, 0.11, 1], [0.613, 0.11, 1], [0.79, 0.12, 1], [0.07, 0.2, 1], [0.93, 0.2, 1], [0.04, 0.9, 1], [0.96, 0.9, 1]],
     rock: ['#2a1a1e', '#33202a', '#211418'], boulder: '#4a3438', wall: ['#5c4448', INK],
     floor: tiles(9, 6, '#33242a', ['#5a4446', '#4e3a3c', '#634b4a'], '#6e5654'),
     pool: [INK, '#e0461e', '#ff7a2c', '#ffd25a', '#fff0b0'], cracks: [INK, '#ff7a2c', '#ffd25a'],
@@ -120,7 +118,7 @@ export const ARENA_THEMES = {
     rock: ['#1a0a0a', '#240e0e', '#120606'], boulder: '#3a1e1e', wall: ['#4a2424', '#0e0606'],
     floor: tiles(10, 7, '#140808', ['#2a1a1e', '#241418', '#32201f'], '#3e2a2a', ['#8a1a10', '#ff6a20']),
     pool: ['#0e0606', '#c8281a', '#ff5a20', '#ffb030', '#fff0b0'], cracks: ['#0e0606', '#ff5a20', '#ffd25a'], props: 'horns',
-    light: { kind: 'brazier', stone: ['#3a2a2a', '#5a4040', '#241818', '#a02a1a'], flame: ['#ffe0a0', '#ff5e4d', '#a01a3a'], halo: '255,80,60' },
+    light: { kind: 'brazier', stone: ['#3a2a2a', '#5a4040', '#241818', '#a02a1a'], flame: ['#ffe0ff', '#e070ff', '#a01a8a'], halo: '220,90,255' },
   },
   ciel: {   // Aire du Griffon : île de marbre dans le ciel, nuages, nid de branches
     bg: '#78b8e8', glow: 'rgba(255,255,255,.8)', fx: 'wind', ring: ['#8a6a40', '#ffe8a0'], sky: true,
@@ -282,27 +280,42 @@ function props(g, kind, w, h, inFloor, rnd, T) {
 }
 
 // Décors peints (images ChatGPT converties) : assets/sprites/antres/<thème>.png. Sans image, la salle est dessinée en code.
-// Ajouter ici le thème quand son image est prête.
-const PAINTED = ['clairiere'];
+// Ajouter ici le thème quand son image est prête, avec ses lueurs animées
+// (position en fractions de l'image : braseros, lanternes, cristaux… ; 1 = lueur douce).
+const PAINTED = {
+  clairiere: [[0.221, 0.12], [0.397, 0.11], [0.613, 0.11], [0.79, 0.12], [0.07, 0.2], [0.93, 0.2], [0.04, 0.9], [0.96, 0.9]],
+  marais: [[0.229, 0.14], [0.519, 0.1], [0.778, 0.14]],
+  automne: [[0.127, 0.19], [0.819, 0.175], [0.861, 0.197], [0.077, 0.87], [0.906, 0.877]],
+  gel: [[0.245, 0.16], [0.598, 0.165], [0.036, 0.23], [0.963, 0.22], [0.039, 0.85], [0.963, 0.84]],
+  desert: [[0.254, 0.045], [0.745, 0.05]],
+  grotte: [[0.138, 0.17], [0.885, 0.11], [0.042, 0.6], [0.98, 0.6], [0.054, 0.8], [0.933, 0.78], [0.33, 0.2], [0.67, 0.2]],
+  lumi: [[0.066, 0.1], [0.622, 0.06], [0.825, 0.07], [0.969, 0.18], [0.036, 0.75], [0.957, 0.8], [0.168, 0.26]],
+  enfers: [[0.151, 0.197], [0.281, 0.149], [0.718, 0.149], [0.848, 0.197]],
+  ciel: [],
+  neant: [[0.09, 0.13], [0.915, 0.12]],
+  crypte: [[0.362, 0.1], [0.637, 0.1], [0.018, 0.33], [0.972, 0.335], [0.051, 0.77], [0.948, 0.78]],
+  bibliotheque: [[0.12, 0.075], [0.879, 0.075], [0.054, 0.69]],
+  tresor: [[0.35, 0.13], [0.649, 0.13], [0.021, 0.3], [0.972, 0.31], [0.033, 0.7], [0.963, 0.71]],
+};
 export const ARENA_IMAGES = {};
-export const arenaImagesReady = Promise.all(PAINTED.map(id => new Promise(ok => {
+export const arenaImagesReady = Promise.all(Object.keys(PAINTED).map(id => new Promise(ok => {
   const im = new Image();
   im.onload = () => { ARENA_IMAGES[id] = im; ok(); }; im.onerror = () => ok();
   im.src = `assets/sprites/antres/${id}.png`;
 })));
-function paintedArena(w, h, T, im) {
+function paintedArena(w, h, T, im, lights) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
   const k = Math.max(w / im.width, h / im.height), dw = Math.ceil(im.width * k), dh = Math.ceil(im.height * k);   // couvre toute la salle
   g.drawImage(im, Math.floor((w - dw) / 2), Math.floor((h - dh) / 2), dw, dh);
-  const cx = w / 2, cy = h * 0.52, braziers = (T.lights || []).map(([x, y, soft]) => ({ x: Math.round((w - dw) / 2 + x * dw), y: Math.round((h - dh) / 2 + y * dh), soft }));
+  const cx = w / 2, cy = h * 0.52, braziers = lights.map(([x, y]) => ({ x: Math.round((w - dw) / 2 + x * dw), y: Math.round((h - dh) / 2 + y * dh), soft: true }));
   return { c, braziers, center: { x: cx, y: cy }, theme: T, painted: true };
 }
 
 export function buildArena(w, h, zone, seed = 23) {
   const T = arenaTheme(zone);
   const id = Object.keys(ARENA_THEMES).find(k => ARENA_THEMES[k] === T);
-  if (ARENA_IMAGES[id]) return paintedArena(w, h, T, ARENA_IMAGES[id]);
+  if (ARENA_IMAGES[id]) return paintedArena(w, h, T, ARENA_IMAGES[id], PAINTED[id]);
   let s = seed;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
