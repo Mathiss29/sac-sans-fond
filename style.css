@@ -520,7 +520,7 @@ button[disabled] { cursor: var(--cur) !important; }
 .tab { position: relative; }
 .tab .tabBang { display: none; position: absolute; top: -8px; right: -6px; font: 700 11px var(--ui); color: #1b140e; background: var(--gold); border-radius: 2px; padding: 0 4px; animation: newBob 1.2s ease-in-out infinite; }
 .tab.bang .tabBang { display: block; }
-#company { flex: 1; min-height: 0; display: grid; padding-bottom: 84px !important; grid-template-columns: minmax(220px, 1fr) minmax(300px, 1.25fr) minmax(280px, 1.35fr); gap: 12px; padding: 12px max(12px, env(safe-area-inset-right, 0px)) 12px max(12px, env(safe-area-inset-left, 0px));
+#company { flex: 1; min-height: 0; display: grid; padding-bottom: 84px !important; grid-template-columns: minmax(220px, .9fr) minmax(320px, 1.2fr) minmax(320px, 1.55fr); gap: 12px; padding: 12px max(12px, env(safe-area-inset-right, 0px)) 12px max(12px, env(safe-area-inset-left, 0px));
   background: radial-gradient(ellipse 70% 75% at 50% 42%, var(--v3-bg1) 0%, var(--v3-bg2) 62%, var(--v3-bg3) 100%); overflow: auto; }
 .cPanel { background: var(--v3-panel); border: 2px solid var(--v3-edge); border-radius: 2px; box-shadow: inset 0 0 0 2px #20261d; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
 .cTitle { display: flex; justify-content: space-between; align-items: center; font: 400 12px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--v3-dim); }
@@ -585,7 +585,7 @@ button[disabled] { cursor: var(--cur) !important; }
 .cRefBtn .cost.no { color: #ff8a6a; }
 .cRefBtn[disabled] { opacity: .6; cursor: default; }
 .cReserve { overflow: hidden; }
-.cGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 5px; overflow: auto; align-content: start; }
+.cGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; overflow: auto; align-content: start; }
 .cItem { position: relative; aspect-ratio: 1; padding: 2px; background: #1a1f17; border: 2px solid color-mix(in srgb, var(--r, #2f362a) 75%, #1a1f17); box-shadow: inset 0 0 10px color-mix(in srgb, var(--r, transparent) 22%, transparent); cursor: pointer; }
 .cItem.empty { border-color: #2f362a; box-shadow: none; cursor: default; }
 .cItem:not(.empty):hover, .cItem.sel { border-color: var(--r); transform: translateY(-1px); }
@@ -792,7 +792,7 @@ button[disabled] { cursor: var(--cur) !important; }
 .cuCol h3 { margin: 4px 0 0; font: 400 15px var(--ui); letter-spacing: .06em; text-transform: uppercase; color: #e7d3a1; }
 .cuHint { margin: 0; font: 400 13px var(--body); color: var(--ink); }
 .cuSlots { display: flex; gap: 8px; flex-wrap: wrap; }
-.cSlot { width: 96px; height: 116px; display: grid; place-items: center; text-align: center; font: 400 11px var(--body); color: #5a6a48; border: 2px dashed #3c4830; border-radius: 4px; padding: 6px; }
+.cuSlot { width: 96px; height: 116px; display: grid; place-items: center; text-align: center; font: 400 11px var(--body); color: #5a6a48; border: 2px dashed #3c4830; border-radius: 4px; padding: 6px; }
 .cuGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .cCard { position: relative; height: 116px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; cursor: pointer; border-radius: 4px; color: #ecebd8;
   background: linear-gradient(#2a3422, #1a2215); border: 2px solid var(--sc); box-shadow: inset 0 0 0 2px #0e130b; font: 400 11px var(--body); text-align: center; }

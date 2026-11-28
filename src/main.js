@@ -508,6 +508,7 @@ const EVENT_HELP = {
   treasure: ['Gobelin des trésors !', 'Il est chargé d\'or : chaque coup lui fait perdre des pièces. Frappe-le le plus possible avant qu\'il ne file.', 'goblin'],
 };
 EVENT_HELP.portal = ['Le portail s\'ouvre !', 'Le vieux mage : « Ton sac a atteint la soie, alors le portail de l\'antre s\'est ouvert. Suis la flèche ♛ et clique sur le portail : le boss t\'attend, et la première victoire rapporte le triple. Plus tard, tu pourras y entrer directement depuis la case de la région, en bas à droite de l\'Atelier. »', 'portal'];
+EVENT_HELP.area = ['Une zone de chasse !', 'Le vieux mage : « Tu vois cet ovale en pointillés ? C\'est une zone de chasse. Les monstres y sont plus solides (PV ×2 par exemple), mais ils lâchent bien plus d\'or. Largue-y tes héros quand ils sont assez forts, ou évite-la au début. Passe le gant dessus pour revoir ce qu\'elle change. »', 'golem'];
 function eventIntro(kind) {
   save.eventsSeen = save.eventsSeen || {};
   const h = EVENT_HELP[kind];

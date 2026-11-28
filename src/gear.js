@@ -161,8 +161,8 @@ export const SLOTS = [
   { id: 'charm1', name: 'Charme', node: 'charm1' },
   { id: 'charm2', name: 'Charme', node: 'charm2' },
 ];
-export const RESERVE = 30;          // places dans la réserve (+10 par niveau du Coffre de l'armurier)
-export const reserveSize = level => RESERVE + 10 * ((level && level.chest) || 0);
+export const RESERVE = 50;          // places dans la réserve (+20 par niveau du Coffre de l'armurier)
+export const reserveSize = level => RESERVE + 20 * ((level && level.chest) || 0);
 // Relance de l'effet secondaire : effets possibles, coût en éclats
 export const ALT_STATS = { weapon: ['rate', 'crit', 'critDmg', 'range', 'boss', 'aoe', 'gold', 'drop'],
   charm: ['dmg', 'rate', 'crit', 'critDmg', 'range', 'boss', 'gold', 'drop', 'goldWisp', 'tear', 'event', 'aoe'] };
