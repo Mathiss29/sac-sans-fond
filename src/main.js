@@ -702,7 +702,7 @@ function screenCount() {
 const G = 84, PAD = 90;
 const minX = Math.min(...NODES.map(n => n.x)), minY = Math.min(...NODES.map(n => n.y));
 const maxX = Math.max(...NODES.map(n => n.x)), maxY = Math.max(...NODES.map(n => n.y));
-let selected = 'root', hover = null;
+let selected = 'root', hover = null, pinned = null;   // pinned : fiche ouverte d'un tap (tactile)
 // nœuds déjà vus (pour l'étiquette « Nouveau ») ; une ancienne sauvegarde a tout vu
 const seen = new Set(save.seen || []);
 const mixDim = hex => { const v = parseInt(hex.slice(1), 16); const c = k => Math.round(((v >> k) & 255) * 0.42 + 20); return `rgb(${c(16)},${c(8)},${c(0)})`; };
@@ -851,9 +851,11 @@ function renderTree() {
       if (trialOn(n)) b.append(Object.assign(document.createElement('span'), { className: 'trialTag', textContent: `${Math.floor(save.trials[n.id])}/${TRIALS[n.id].goal}` }));
     }
     // un clic achète (comme une caisse enregistreuse) ; survol ou clic montrent la fiche
-    b.onclick = () => { selected = n.id; if (!tz && afford) buy(n); else renderTree(); };
-    b.onmouseenter = () => { hover = n.id; renderInfo(); if (!seen.has(n.id)) { seen.add(n.id); save.seen = [...seen]; writeSave(save); b.querySelector('.newTag')?.remove(); } };
-    b.onmouseleave = () => { hover = null; renderInfo(); };
+    // la fiche n'apparaît qu'au survol (souris) ou après un tap (tactile, refermée d'un tap ailleurs)
+    const markSeen = () => { if (!seen.has(n.id)) { seen.add(n.id); save.seen = [...seen]; writeSave(save); b.querySelector('.newTag')?.remove(); } };
+    b.onclick = () => { selected = n.id; if (lastPointer !== 'mouse') { pinned = n.id; markSeen(); } if (!tz && afford) buy(n); else renderTree(); };
+    b.onpointerenter = e => { if (e.pointerType !== 'mouse') return; hover = n.id; renderInfo(); markSeen(); };
+    b.onpointerleave = e => { if (e.pointerType !== 'mouse') return; hover = null; renderInfo(); };
     inner.append(b);
   }
   renderInfo();
@@ -862,9 +864,10 @@ function renderTree() {
 }
 
 function renderInfo() {
-  const n = NODE[hover || selected] || NODE.root;
-  const lv = L(n.id), isMax = lv >= n.max;
   const box = $('info'); box.innerHTML = '';
+  const n = NODE[hover || pinned];
+  box.hidden = !n; if (!n) return;
+  const lv = L(n.id), isMax = lv >= n.max;
   queueMicrotask(() => placeInfo(n));
   if (visible(n)) { const ic = nodeIcon(n); ic.className = 'infoIco'; box.append(ic); }
   box.style.setProperty('--c', colorOf(n));
@@ -1139,7 +1142,7 @@ addEventListener('keydown', e => {
 let resetArmed = 0;
 $('reset').onclick = () => {
   if (Date.now() - resetArmed < 3000) {
-    save = freshSave(); seen.clear(); writeSave(save); selected = 'root'; stats = calcStats(); renderTree();
+    save = freshSave(); seen.clear(); writeSave(save); selected = 'root'; pinned = hover = null; stats = calcStats(); renderTree();
     $('reset').textContent = 'Recommencer à zéro';
   } else {
     resetArmed = Date.now(); $('reset').textContent = 'Clique encore pour tout effacer';
@@ -1202,7 +1205,9 @@ let treeZoom = 1;
   });
   addEventListener('pointerup', () => { if (drag && drag.moved) { sc.classList.remove('drag'); suppressClick = true; setTimeout(() => { suppressClick = false; }, 0); } drag = null; });
   sc.addEventListener('click', e => { if (suppressClick) { e.stopPropagation(); e.preventDefault(); } }, true);
-  sc.addEventListener('scroll', () => placeInfo(NODE[hover || selected] || NODE.root));
+  sc.addEventListener('scroll', () => { const n = NODE[hover || pinned]; if (n) placeInfo(n); });
+  // un tap ou un clic hors d'une compétence referme la fiche
+  sc.addEventListener('click', e => { if (!e.target.closest('[data-id]') && pinned) { pinned = null; renderInfo(); } });
   sc.addEventListener('wheel', e => {
     e.preventDefault();
     const r = sc.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
@@ -1212,7 +1217,8 @@ let treeZoom = 1;
     sc.scrollLeft = wx * treeZoom - mx; sc.scrollTop = wy * treeZoom - my;
   }, { passive: false });
 })();
-let suppressClick = false;
+let suppressClick = false, lastPointer = 'mouse';
+addEventListener('pointerdown', e => { lastPointer = e.pointerType; }, true);
 
 function centerTree() {
   const sc = $('treeScroll'), q = pos(NODE.root);
