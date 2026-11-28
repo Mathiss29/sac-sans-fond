@@ -5,7 +5,8 @@ const UI_FONT = "'Silkscreen', 'Pixelify Sans', monospace";
 import { bagPos, canDrop, gloveRadius, attractionActive, focusActive, FOCUS_R, portalPos, RARITIES } from './game.js';
 
 import { petSprite, treatSprite, accSprite, ACCESSORIES, PET_RARITIES, SPECIES } from './pets.js';
-import { buildSprites, loadHeroSheets, loadMonsterSheets, bagSprite, buildMap, buildArena, portalSprite } from './sprites.js';
+import { buildSprites, loadHeroSheets, loadMonsterSheets, bagSprite, buildMap, portalSprite } from './sprites.js';
+import { buildArena } from './arenas.js';
 
 const SPR = buildSprites();
 export const heroSheetsReady = Promise.all([loadHeroSheets(), loadMonsterSheets().then(() => { for (const k in iconCache) delete iconCache[k]; for (const k in tintCache) delete tintCache[k]; })]);
@@ -18,9 +19,9 @@ let mapInfo = null, mapKey = '', vig = null, vigKey = '';
 export function getMap(world) {
   const px = pixelSize(world.w, world.h);
   const arena = world.mode === 'arena';
-  const key = `${arena ? 'antre' : world.zone.id + '#' + (world.zone.layout ? world.zone.layout.seed + world.zone.layout.kind : 0)}@${px}:${world.mapW}x${world.mapH}`;
+  const key = `${arena ? 'antre:' + (world.zone.lairTheme || world.zone.id) : world.zone.id + '#' + (world.zone.layout ? world.zone.layout.seed + world.zone.layout.kind : 0)}@${px}:${world.mapW}x${world.mapH}`;
   if (key !== mapKey) {
-    mapInfo = arena ? buildArena(Math.ceil(world.mapW / px), Math.ceil(world.mapH / px))
+    mapInfo = arena ? buildArena(Math.ceil(world.mapW / px), Math.ceil(world.mapH / px), world.zone)
       : buildMap(Math.ceil(world.mapW / px), Math.ceil(world.mapH / px), world.zone);
     mapInfo.px = px; mapKey = key;
   }
@@ -406,7 +407,7 @@ export function render(g, world, dpr) {
   const camX = sx * px, camY = sy * px;
   g.imageSmoothingEnabled = false;
   const arena = world.mode === 'arena';
-  g.fillStyle = arena ? '#1a0f12' : '#1c2a1c'; g.fillRect(0, 0, w, h);
+  g.fillStyle = arena ? map.theme.bg : '#1c2a1c'; g.fillRect(0, 0, w, h);
   g.drawImage(map.c, sx, sy, Math.ceil(w / px), Math.ceil(h / px), 0, 0, Math.ceil(w / px) * px, Math.ceil(h / px) * px);
   const t = world.t;
   if (!arena && world.stage && world.stage.id === 'neige') {
@@ -418,7 +419,7 @@ export function render(g, world, dpr) {
   }
 
   // lucioles d'ambiance (braises dans l'antre)
-  g.fillStyle = arena ? 'rgba(255,150,70,.7)' : 'rgba(255,245,190,.5)';
+  g.fillStyle = arena ? map.theme.glow : 'rgba(255,245,190,.5)';
   for (let i = 0; i < 18; i++) {
     const x = (i * 97.3 + Math.sin(t * 0.3 + i) * 40) % w;
     const y = (i * 53.7 + Math.cos(t * 0.25 + i * 1.3) * 30 + h) % h;
@@ -748,7 +749,7 @@ export function render(g, world, dpr) {
   g.globalAlpha = 1;
   if (!arena) drawButterflies(g, world, t, px);
   g.restore();
-  if (arena) drawEmbers(g, world, t, px); else drawLeaves(g, world, t, px);
+  if (arena) drawArenaFx(g, world, t, px, getMap(world).theme.fx); else drawLeaves(g, world, t, px);
   if (!arena && world.stage) drawAmbiance(g, world, t, camX, camY, dpr);
   g.drawImage(vignette(w, h, dpr), 0, 0, w, h);
   if (r && !arena && world.phase === 'expedition') edgeArrows(g, world, t, camX, camY);
@@ -969,18 +970,84 @@ function drawPortal(g, world, t, px) {
 }
 
 function drawBraziers(g, map, t, px) {
+  const L = map.theme.light, [c0, c1, c2] = L.flame;
   for (let i = 0; i < map.braziers.length; i++) {
-    const b = map.braziers[i], x = b.x * px, y = b.y * px;
-    const halo = g.createRadialGradient(x, y, 2, x, y, px * 26);
-    halo.addColorStop(0, `rgba(255,150,60,${0.28 + 0.08 * Math.sin(t * 7 + i)})`); halo.addColorStop(1, 'rgba(255,150,60,0)');
-    g.fillStyle = halo; g.beginPath(); g.arc(x, y, px * 26, 0, 7); g.fill();
-    for (let k = 0; k < 5; k++) {
+    const b = map.braziers[i], x = b.x * px, y = b.y * px + (b.orb ? Math.round(Math.sin(t * 2 + i) * 1.5) * px : 0);
+    const R = px * (b.soft ? 22 : 26);
+    const halo = g.createRadialGradient(x, y, 2, x, y, R);
+    halo.addColorStop(0, `rgba(${L.halo},${0.28 + 0.08 * Math.sin(t * (b.soft ? 3 : 7) + i)})`); halo.addColorStop(1, `rgba(${L.halo},0)`);
+    g.fillStyle = halo; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill();
+    if (b.orb) {   // orbe qui flotte : cœur clair, liseré, étincelles qui tournent
+      g.fillStyle = '#24161e'; g.fillRect(x - px * 3, y - px * 2, px * 6, px * 4); g.fillRect(x - px * 2, y - px * 3, px * 4, px * 6);
+      g.fillStyle = c2; g.fillRect(x - px * 2, y - px * 2, px * 4, px * 4);
+      g.fillStyle = c1; g.fillRect(x - px * 2, y - px * 2, px * 3, px * 3);
+      g.fillStyle = c0; g.fillRect(x - px, y - px, px, px);
+      for (let k = 0; k < 3; k++) {
+        const a = t * 2.4 + k * 2.1 + i;
+        g.fillStyle = k ? c1 : c0; g.fillRect(Math.round(x + Math.cos(a) * px * 6), Math.round(y + Math.sin(a) * px * 3), px, px);
+      }
+    } else if (b.soft) {   // cristal, champignon, citrouille : lueur qui pulse et éclats qui montent
+      for (let k = 0; k < 3; k++) {
+        const ph = (t * 0.8 + k * 0.33 + i * 0.21) % 1, fx = x + Math.round(Math.sin(k * 2.7 + i * 1.3) * 4) * px;
+        g.globalAlpha = 1 - ph; g.fillStyle = k % 2 ? c1 : c0;
+        g.fillRect(fx, y - Math.round(ph * 12) * px, px, px);
+      }
+      g.globalAlpha = 1;
+    } else for (let k = 0; k < 5; k++) {   // flamme
       const ph = (t * 2.2 + k * 0.37 + i * 0.13) % 1, fx = x + Math.round(Math.sin(t * 9 + k * 2 + i) * 2) * px - px;
       const fy = y - Math.round(ph * 7) * px - px * 2;
-      g.fillStyle = ph < 0.3 ? '#fff0b0' : ph < 0.6 ? '#ffb040' : '#e0461e';
+      g.fillStyle = ph < 0.3 ? c0 : ph < 0.6 ? c1 : c2;
       g.fillRect(fx, fy, px * (ph < 0.5 ? 2 : 1), px * 2);
     }
   }
+}
+
+// Particules de l'antre (coordonnées de l'écran), selon le thème du boss.
+function drawArenaFx(g, world, t, px, fx) {
+  const { w, h } = world;
+  if (fx === 'embers') return drawEmbers(g, world, t, px);
+  if (fx === 'snow') {
+    g.fillStyle = '#ffffff';
+    for (let i = 0; i < 90; i++) {
+      const x = ((i * 97.13 + Math.sin(t * 0.7 + i) * 30) % w + w) % w, y = ((i * 53.71 + t * (24 + (i % 7) * 7)) % h + h) % h;
+      g.globalAlpha = 0.45 + 0.4 * ((i * 13) % 5) / 5; g.fillRect(Math.round(x), Math.round(y), px + (i % 3 ? 0 : 1), px + (i % 3 ? 0 : 1));
+    }
+  } else if (fx === 'leaves') {
+    const cols = ['#e07a2a', '#c84a2a', '#ffd070', '#a0481e'];
+    for (let i = 0; i < 34; i++) {
+      const x = ((i * 97.1 + Math.sin(t * 1.3 + i) * 40) % w + w) % w, y = ((i * 61.7 + t * (24 + (i % 5) * 6)) % h + h) % h;
+      g.fillStyle = cols[i % 4]; g.fillRect(Math.round(x), Math.round(y), px * 2, Math.sin(t * 4 + i) > 0 ? px * 1.5 : px);
+    }
+  } else if (fx === 'sand') {   // voiles de sable poussés par le vent
+    g.fillStyle = '#f0d8a0';
+    for (let i = 0; i < 40; i++) {
+      const x = ((i * 211.3 + t * (90 + (i % 6) * 25)) % (w + 80)) - 40, y = (i * 47.9 + Math.sin(t + i) * 10) % h;
+      g.globalAlpha = 0.18 + 0.12 * (i % 3); g.fillRect(Math.round(x), Math.round(y), px * (4 + (i % 4) * 2), px);
+    }
+  } else if (fx === 'wind') {   // traînées de vent et plumes qui tourbillonnent
+    g.fillStyle = '#ffffff';
+    for (let i = 0; i < 16; i++) {
+      const x = ((i * 233.3 + t * (160 + (i % 4) * 40)) % (w + 200)) - 100, y = (i * 61.3) % h + Math.sin(t * 2 + i) * 8;
+      g.globalAlpha = 0.25; g.fillRect(Math.round(x), Math.round(y), px * (10 + (i % 3) * 6), px);
+    }
+    for (let i = 0; i < 10; i++) {
+      const x = ((i * 157 + t * 50) % (w + 40)) - 20, y = ((i * 89 + Math.sin(t * 1.5 + i) * 30 + t * 18) % h + h) % h;
+      g.globalAlpha = 0.85; g.fillStyle = i % 2 ? '#ffe8a0' : '#ffffff';
+      g.fillRect(Math.round(x), Math.round(y), px * 3, px); g.fillRect(Math.round(x) + px, Math.round(y) - px, px, px);
+    }
+  } else {   // lucioles, spores, éclats de cristal, poussière d'étoiles : petits points qui montent en clignotant
+    const P = { fireflies: ['#e8ff90', '#b0e060', 0.4], spores: ['#7fffd0', '#d0ff80', 0.7], sparkles: ['#ffffff', '#e0c0ff', 0.5], stars: ['#ffffff', '#b48cff', 0.6] }[fx] || ['#ffffff', '#ffffff', 0.5];
+    for (let i = 0; i < 36; i++) {
+      const sp = 10 + (i % 5) * 6 * P[2];
+      const y = h + 20 - ((i * 97 + t * sp) % (h + 40)), x = ((i * 233 + Math.sin(t * 0.9 + i) * 30) % (w + 20)) - 10;
+      g.globalAlpha = Math.max(0, 0.35 + 0.55 * Math.sin(t * 3 + i * 1.7));
+      g.fillStyle = i % 3 ? P[1] : P[0];
+      const sz = fx === 'sparkles' && i % 4 === 0 ? px : 0;
+      g.fillRect(Math.round(x), Math.round(y), px, px);
+      if (sz) { g.fillRect(Math.round(x) - px, Math.round(y), px, px); g.fillRect(Math.round(x) + px, Math.round(y), px, px); g.fillRect(Math.round(x), Math.round(y) - px, px, px); g.fillRect(Math.round(x), Math.round(y) + px, px, px); }
+    }
+  }
+  g.globalAlpha = 1;
 }
 
 // Zone de feu annoncée : cercle rouge qui se remplit avant d'exploser.

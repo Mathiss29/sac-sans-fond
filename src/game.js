@@ -334,7 +334,7 @@ export function enterArena(world) {
   r.boss = e;
   if (b.mech === 'guards' || b.mech === 'final') spawnGuards(world, e);
   centerCam(world, aw / 2, ah / 2);
-  world.fx.push({ kind: 'ring', x: home.x, y: home.y, r0: 10, r1: 300, t: 0.7, life: 0.7, color: '#ff9a3c' });
+  world.fx.push({ kind: 'ring', x: home.x, y: home.y, r0: 10, r1: 300, t: 0.7, life: 0.7, color: b.color || '#ff9a3c' });
   shake(world, 8); sfx(world, 'portal');
   world.events.push({ kind: 'arena', on: true });
   world.events.push({ kind: 'banner', title: b.lair, sub: r.lair.first ? `${b.name} : butin ×${ARENA.firstBonus} la première fois !` : `${b.name} t'attend` });
