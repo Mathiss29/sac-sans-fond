@@ -108,7 +108,9 @@ const TRACKS = {
   marais: 'assets/music/expedition-marais.mp3',   // « Swamp Quest »
   automne: 'assets/music/expedition-automne.mp3',   // « Autumn Quest »
   gel: 'assets/music/expedition-gel.mp3',   // « Frostpeak Ascent »
-  // À venir, branchés dès que le fichier existe : régions (desert, grotte, lumi, enfers, ciel, neant),
+  desert: 'assets/music/expedition-desert.mp3',   // « Copper Dunes Caravan »
+  grotte: 'assets/music/expedition-grotte.mp3',   // « Crystal Hollow Echoes »
+  // À venir, branchés dès que le fichier existe : régions (lumi, enfers, ciel, neant),
   // versions nuit du niveau II (<région>_nuit), thème de chaque antre (boss_<région>), donjon.
 };
 // Noms affichés dans le juke-box de l'Épopée, dans l'ordre.
