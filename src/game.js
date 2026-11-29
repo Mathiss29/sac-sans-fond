@@ -877,7 +877,7 @@ function addToBag(world, value) {
   r.bag += into;
   if (value - into > 0) { const rate = s.overflowRate || OVERFLOW_RATE, v = (value - into) * rate; r.overflow += v; r.lost = (r.lost || 0) + (value - into) * (1 - rate); world.events.push({ kind: 'coins', value: v }); }
   const after = tierOf(r.bag, s);
-  if (after > before) { shake(world, 6); sfx(world, 'tier'); burst(world, world.mapW / 2, world.mapH / 2 - 30, 40, [TIERS[after].glow, TIERS[after].color, '#ffffff'], 220, 2, 0, 0.9); }
+  if (after > before) { shake(world, 6); sfx(world, 'palier', { n: after }); burst(world, world.mapW / 2, world.mapH / 2 - 30, 40, [TIERS[after].glow, TIERS[after].color, '#ffffff'], 220, 2, 0, 0.9); }
   if (after > before) world.events.push({ kind: 'banner', title: TIERS[after].name + ' !', sub: `Déchirure ×${String(TIERS[after].mult).replace('.', ',')}` });
   // Le palier qui ouvre l'antre est atteint : le portail s'ouvre tout de suite, sans attendre l'expédition suivante.
   const L0 = r.lair;
