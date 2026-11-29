@@ -81,6 +81,7 @@ export function play(name, opt = {}) {
     case 'climb': { const n = opt.n || 1; [0, 0.07, 0.14].forEach((d, i) => tone('square', 392 * Math.pow(1.335, n) * [1, 1.26, 1.5][i], null, 0.12, 0.07, d)); tone('sine', 90, 50, 0.3, 0.2); break; }
     case 'tick': tone('square', 600 + 900 * (opt.k || 0), null, 0.03, 0.035); break;
     case 'click': tone('square', 700, 500, 0.04, 0.05); break;
+    case 'palier': palier(opt.n || 1); break;
     case 'legend': {   // petite fanfare de besace légendaire (rar 3) ou mythique (rar 4)
       const up = opt.rar >= 4 ? 3 : 0;
       seq('square', [0, 4, 7, 12].map(n => n + up), 0.1, 0.16, 0.06);
@@ -132,6 +133,33 @@ let juke = null, wanted = null;
 export function jukeTrack() { return juke; }
 export function setJuke(name) { juke = name && TRACKS[name] ? name : null; const w = wanted; wanted = null; current = undefined; setTrack(w); }
 const MUSIC_VOL = 0.42;
+// Fanfare de palier : un jingle Suno (assets/music/palier.mp3) s'il est branché, sinon une fanfare synthétisée.
+// La musique baisse le temps de la fanfare.
+const JINGLES = {
+  // palier: 'assets/music/palier.mp3',
+};
+let duckUntil = 0;
+function duck(sec) { duckUntil = Math.max(duckUntil, performance.now() + sec * 1000); if (!fadeTimer) fadeLoop(); }
+function palier(n) {
+  if (JINGLES.palier) {
+    const a = new Audio(JINGLES.palier); a.volume = Math.min(1, 0.7 * sfxVol); a.play().catch(() => {});
+    duck(5.2); return;
+  }
+  duck(3.2);
+  // un instrument par sac : toile, cuir, soie, céleste, démon, néant
+  const up = [0, 2, 4, 5, 3, 1][n] || 0, wave = ['triangle', 'square', 'sine', 'triangle', 'sawtooth', 'sine'][n] || 'square';
+  const minor = n === 4 || n === 5, third = minor ? 3 : 4;
+  drum([0, 0.12, 0.24, 0.36], 0.16);
+  seq(wave, [0, 0, 0, 7].map(x => x + up), 0.12, 0.13, 0.06);
+  seq('square', [7, third + 7, 12, null, 12, 14, 12 + third, 19].map(x => x === null ? null : x + up), 0.12, 0.14, 0.05, 0.5);
+  // grand accord final, tenu
+  for (const x of [0, third, 7, 12]) tone(wave, N(x + up), null, 1.6, 0.05, 1.5);
+  tone('triangle', N(-12 + up), null, 1.6, 0.1, 1.5);
+  drum([1.5], 0.3); noise(1.2, 0.07, 'highpass', 4000, 9000, 1.5);
+  if (n === 2 || n === 3) seq('sine', [24, 28, 31, 36].map(x => x + up), 0.06, 0.4, 0.04, 1.55);   // étincelles magiques
+  if (n === 4) tone('sawtooth', N(-24 + up), N(-26 + up), 1.6, 0.08, 1.5);   // grondement des Enfers
+  if (n === 5) { tone('sine', N(12 + up), N(11.7 + up), 1.8, 0.05, 1.5); tone('sine', N(12.3 + up), N(12 + up), 1.8, 0.04, 1.5); }   // néant qui ondule
+}
 const players = {};
 let current = null, unlocked = false, fadeTimer = null;
 
@@ -147,13 +175,14 @@ function player(name) {
 function fadeLoop() {
   let busy = false;
   for (const [name, a] of Object.entries(players)) {
-    const target = name === current && !muted ? Math.round(MUSIC_VOL * musicVol * 100) / 100 : 0;
+    const duck = performance.now() < duckUntil ? 0.25 : 1;
+    const target = name === current && !muted ? Math.round(MUSIC_VOL * musicVol * duck * 100) / 100 : 0;
     const v = a.volume + Math.sign(target - a.volume) * 0.03;
     a.volume = Math.max(0, Math.min(1, Math.abs(target - a.volume) < 0.03 ? target : v));
     if (a.volume === 0 && name !== current && !a.paused) a.pause();
     if (a.volume !== target) busy = true;
   }
-  fadeTimer = busy ? setTimeout(fadeLoop, 40) : null;
+  fadeTimer = busy || performance.now() < duckUntil ? setTimeout(fadeLoop, 40) : null;
 }
 
 export function setTrack(name) {
