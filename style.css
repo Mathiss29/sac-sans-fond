@@ -1,3 +1,8 @@
+/* Chiffres lisibles (7 en diagonale, 1 avec pied) devant Pixelify Sans : tools/construire-chiffres.py */
+@font-face { font-family: 'Chiffres SSF'; src: url('assets/fonts/chiffres-400.woff2') format('woff2'); font-weight: 400; unicode-range: U+0030-0039, U+0025; }
+@font-face { font-family: 'Chiffres SSF'; src: url('assets/fonts/chiffres-500.woff2') format('woff2'); font-weight: 500; unicode-range: U+0030-0039, U+0025; }
+@font-face { font-family: 'Chiffres SSF'; src: url('assets/fonts/chiffres-600.woff2') format('woff2'); font-weight: 600; unicode-range: U+0030-0039, U+0025; }
+@font-face { font-family: 'Chiffres SSF'; src: url('assets/fonts/chiffres-700.woff2') format('woff2'); font-weight: 700; unicode-range: U+0030-0039, U+0025; }
 /* Sac sans Fond : un plateau de jeu plein écran, HUD en parchemin sombre, Atelier du mage entre deux expéditions. */
 :root {
   --night: #141a11;
@@ -8,8 +13,8 @@
   --gold: #ffcf4a;
   --ember: #e8743b;
   --leaf: #8fd06a;
-  --display: 'Pixelify Sans', 'Courier New', monospace;
-  --body: 'Pixelify Sans', system-ui, sans-serif;
+  --display: 'Chiffres SSF', 'Pixelify Sans', 'Courier New', monospace;
+  --body: 'Chiffres SSF', 'Pixelify Sans', system-ui, sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -35,7 +40,7 @@ body { background: var(--night); color: var(--parch); font-family: var(--body); 
 #timerBox { flex-direction: column; gap: 0; text-align: center; }
 #timer { font-family: var(--display); font-size: 28px; line-height: 1; }
 #zoneTxt { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
-#hudLeft { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+#hudLeft { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 #runGain { font-family: var(--display); font-size: 16px; color: var(--gold); text-shadow: 0 2px 0 #24161e, 0 0 6px rgba(0,0,0,.6); padding-left: 4px; }
 #runGain.pop { animation: pop .25s ease-out; }
 @keyframes pop { from { transform: scale(1.25); } to { transform: scale(1); } }
@@ -1079,3 +1084,27 @@ button[disabled] { cursor: var(--cur) !important; }
 .jkTrack .jkIcon { grid-row: 1 / 3; align-self: center; font-size: 18px; color: #e6c875; text-align: center; }
 .jkTrack b { font-weight: 400; color: #e7d3a1; }
 .jkTrack .jkWhere { font-size: 12px; color: var(--v3-dim, #9a9a80); }
+
+/* Nombres lisibles (src/numbers.js) : bonus en vert, malus en rouge */
+body span.nUp { color: #8fe07a; }
+body span.nDown { color: #ff7a6a; }
+
+/* Record battu : le compteur s'allume en or */
+@keyframes recGlow { 0%, 100% { text-shadow: 0 2px 0 #24161e, 0 0 4px rgba(255, 210, 70, .4); } 50% { text-shadow: 0 2px 0 #24161e, 0 0 12px #ffd246, 0 0 22px rgba(255, 190, 40, .7); } }
+#runGain.beat, #result #resTotal.beat { color: #ffe27a; animation: recGlow 1s ease-in-out infinite; }
+.hudRecord { position: absolute; z-index: 3; padding: 2px 8px; border: 2px solid #ffd246; border-radius: 3px; background: #2a2210; color: #ffe27a; font: 400 12px var(--ui); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; animation: recPop 2.6s ease-out forwards; pointer-events: none; }
+@keyframes recPop { 0% { transform: scale(.4); opacity: 0; } 10% { transform: scale(1.15); opacity: 1; } 18% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+#result .record:not([hidden]) { animation: recPop2 .5s cubic-bezier(.2, 1.8, .5, 1); display: inline-block; }
+@keyframes recPop2 { from { transform: scale(.3); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { #runGain.beat, #result #resTotal.beat, .hudRecord, #result .record { animation: none; } }
+
+/* Détail du total au survol */
+#result .total { position: relative; }
+#result #resTotal { cursor: help; }
+.resBreak { position: absolute; right: 0; bottom: calc(100% + 8px); min-width: 280px; padding: 8px 10px; background: #1b2118; border: 2px solid #e9cf86; border-radius: 3px; box-shadow: 0 6px 18px rgba(0,0,0,.6); font: 400 12px var(--body); text-transform: none; letter-spacing: 0; color: var(--v3-ink, #eef0d8); opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity .15s, transform .15s; z-index: 5; }
+#resTotal:hover + .resBreak, #resTotal:focus + .resBreak { opacity: 1; transform: none; }
+.rbLine { display: flex; justify-content: space-between; gap: 16px; padding: 2px 0; }
+.rbLine b { font-weight: 400; color: #f4d27a; }
+.rbLine.rbSub { color: #9aa088; } .rbLine.rbSub b { color: #c9c1a0; }
+.rbLine.tot { border-top: 1px dashed #4d5643; margin-top: 3px; padding-top: 5px; color: #ffcf4a; }
+.rbLine.rec, .rbLine.rec b { color: #ffd246; }

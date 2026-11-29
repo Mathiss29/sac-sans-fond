@@ -2,13 +2,15 @@
 import { ENEMIES, ZONES, LEVELS, HEROES, ALL_HEROES, COSTUMES, TIERS, MASTERY, CLASS_ULTS, CLASS_ULT_GOAL } from './data.js';
 import { SPR } from './sprites.js';
 import { setFxIntense } from './render.js';
+import { setBigText } from './numbers.js';
 import { NODES } from './tree.js';
 import { showView } from './company.js';
 import { setVolumes, TRACK_TITLES, hasTrack, setJuke, jukeTrack } from './audio.js';
 import { copyReport } from './bugreport.js';
-export const VERSION = '1.0.7';
+export const VERSION = '1.0.8';
 // Journal des versions, du plus récent au plus ancien.
 export const JOURNAL = [
+  ['1.0.8', 'Des chiffres lisibles', ['Nouveaux chiffres pixel : le 7 ne ressemble plus à un 1, ni le 5 à un S (merci Mycs)', 'La bourse et les gains défilent au lieu de sauter, et le nombre exact s\'affiche au survol des nombres abrégés', 'Bonus en vert et malus en rouge dans les fiches', 'Option « Gros textes » dans Options et journal', 'Survole le total d\'une expédition pour voir d\'où vient le butin', 'Record battu : le compteur s\'allume en or']],
   ['1.0.7', 'Les fanfares', ['Une fanfare joue à chaque nouveau palier du sac, avec un son propre à chaque sac (cuir, soie, céleste, démon, néant)', 'La musique baisse le temps de la fanfare'],],
   ['1.0.6', 'Retours des joueurs', ['Les sbires des boss ne sortent plus de l\'antre quand on les frappe (ni de la carte)', 'Fiche d\'équipement de la Compagnie lisible : les noms et effets ne débordent plus', 'Réserve plus grande : 50 places, +20 par niveau du Coffre de l\'armurier, et cases plus grandes', 'Zones de chasse expliquées : texte plus clair, l\'ovale s\'éclaire sous le gant, le vieux mage les présente la première fois', 'Vraie courbe de rareté : épiques dès le Marais, légendaires dès les Cimes gelées, mythiques dans les niveaux II', 'Niveaux II : +50 % de chance de rareté', 'Compteur de chance d\'épique visible dans la réserve', 'Besace en or : rare au minimum, épique dès les Cimes gelées', 'Grande annonce au tout premier légendaire (et au premier mythique), avec fanfare', 'La carte du monde montre les raretés possibles dans chaque niveau']],
   ['1.0.5', 'Le juke-box', ['Nouvelles musiques : « Autumn Quest » au Bois d\'automne, « Frostpeak Ascent » aux Cimes gelées, « Copper Dunes Caravan » au Désert de cuivre, « Crystal Hollow Echoes » aux Grottes de cristal, « Glowmoss Lullaby » à la Forêt luminescente, « Brimstone March » aux Enfers et « Skyward Isles » aux Îles célestes', 'Juke-box dans l\'Épopée : réécoute les musiques déjà entendues', 'Petite fanfare quand une besace légendaire ou mythique tombe', 'Prêt pour un thème par antre de boss, des versions nuit au niveau II et une musique de donjon'],],
@@ -241,6 +243,9 @@ function renderOpts(body) {
   { const row = h('label', 'epVol epFx'), cb = h('input'); cb.type = 'checkbox'; cb.checked = !!s.fxIntense;
     cb.onchange = () => { s.fxIntense = cb.checked; setFxIntense(cb.checked); C.write(); };
     row.append(h('span', '', 'Effets intenses'), cb, h('span', 'cuHint', 'ondes, coups et éclairs plus grands')); body.append(row); }
+  { const row = h('label', 'epVol epFx'), cb = h('input'); cb.type = 'checkbox'; cb.checked = !!s.bigText;
+    cb.onchange = () => { s.bigText = cb.checked; setBigText(cb.checked); C.write(); };
+    row.append(h('span', '', 'Gros textes'), cb, h('span', 'cuHint', 'fiches, infobulles et petits textes 20 % plus grands')); body.append(row); }
   body.append(h('h3', '', 'Sauvegarde'));
   body.append(h('p', 'cuHint', 'Copie ce texte pour garder ta partie ou la reprendre sur un autre appareil. Colle un texte de sauvegarde puis « Importer » pour la charger.'));
   const ta = h('textarea', 'epSave'); ta.rows = 4; ta.spellcheck = false;
