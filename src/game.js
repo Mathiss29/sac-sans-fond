@@ -1,7 +1,7 @@
 // Logique d'une expédition : entités, combat, récolte, sac et Déchirure.
 import { CLASS_ULTS, CLASS_ULT_GOAL, ENEMIES, HEROES, HERO_ORDER, ALL_HEROES, GOLD_WISP, TIERS, FULL_BONUS, OVERFLOW_RATE, BASE, MAP, ARENA, EVENTS, EVENT_WINDOWS, STAGES, ULTS, bagMax, tierOf } from './data.js';
 import { rollItem, RARITIES as GEAR_RARITIES, DROP, KINDS, TROPHY_RARITY } from './gear.js';
-import { CARD_DROP } from './curio.js';
+import { CARD_DROP, rollCard } from './cards.js';
 import { SPECIES, speciesOfZone } from './pets.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -83,12 +83,15 @@ export function startExpedition(world, stats, zone, lair = {}, stage = STAGES[0]
       tearT: 0, tearTotal: 0, tearGot: 0, shake: 0, mult: 1, tier: 0,
       lair: { open: !!lair.open, first: !!lair.first, canOpen: !!lair.canOpen, openedNow: false, done: false, got: 0, only: false, dungeon: !!lair.dungeon }, arena: null,
       happenings: planEvents(stats), eventsGot: 0,
-      cnt: { kills: 0, slowed: 0, knocked: 0, auraT: 0 }, areasSeen: {}, mvpAt: zone.families && zone.families.mvp && Math.random() < 0.35 ? stats.duration * rnd(0.2, 0.8) : -1, ult: Object.fromEntries(ALL_HEROES.map(k => [k, 0.5])), hymnT: 0, reinforced: false,
+      cnt: { kills: 0, slowed: 0, knocked: 0, auraT: 0 }, areasSeen: {}, mvpAt: zone.families && zone.families.mvp && (stats.mvpSure || Math.random() < 0.35) ? stats.duration * rnd(0.2, 0.8) : -1, ult: Object.fromEntries(ALL_HEROES.map(k => [k, 0.5])), hymnT: 0, reinforced: false,
     },
   });
   const b = bagPos(world);
   centerCam(world, b.x, b.y + 40);
-  for (let i = 0; i < BASE.startPacks; i++) spawnPack(world, true);
+  const cf = world.stats.cardFx || {};
+  for (let i = 0; i < BASE.startPacks + (cf.start || 0); i++) spawnPack(world, true);
+  // carte « Cercle de fées » : des feux follets dorés attendent au départ
+  for (let i = 0; i < (cf.golden || 0); i++) { const e = spawnEnemy(world, true, 'wisp'); if (!e.gold) { e.gold = true; e.value *= GOLD_WISP.value; e.hp *= GOLD_WISP.hp; e.max = e.hp; } }
   placeChests(world, lay);
   world.events.push({ kind: 'banner', title: stage.name, sub: (stage.blurb ? stage.blurb + ' · ' : '') + LAYOUT_NAMES[lay.kind] + (today ? ' · ★ paysage du jour, butin +30 %' : '') });
 }
@@ -334,7 +337,7 @@ export function enterArena(world) {
   r.boss = e;
   if (b.mech === 'guards' || b.mech === 'final') spawnGuards(world, e);
   centerCam(world, aw / 2, ah / 2);
-  world.fx.push({ kind: 'ring', x: home.x, y: home.y, r0: 10, r1: 300, t: 0.7, life: 0.7, color: '#ff9a3c' });
+  world.fx.push({ kind: 'ring', x: home.x, y: home.y, r0: 10, r1: 300, t: 0.7, life: 0.7, color: b.color || '#ff9a3c' });
   shake(world, 8); sfx(world, 'portal');
   world.events.push({ kind: 'arena', on: true });
   world.events.push({ kind: 'banner', title: b.lair, sub: r.lair.first ? `${b.name} : butin ×${ARENA.firstBonus} la première fois !` : `${b.name} t'attend` });
@@ -541,7 +544,14 @@ function spawnPack(world, anywhere = false) {
   // familles spéciales selon l'avancée : roi, boursouflé, soigneur, bandit
   const fam = world.zone.families || {}, rf = Math.random();
   let special = null;
-  if (fam.king && rf < 0.06) special = 'king'; else if (fam.puffer && rf < 0.13) special = 'puffer'; else if (fam.healer && rf < 0.19) special = 'healer'; else if (fam.bandit && rf < 0.24) special = 'bandit';
+  // appâts de la boutique (stats.bait) : une famille vient plus souvent
+  const bait = (world.stats && world.stats.bait) || {};
+  let acc = 0;
+  for (const [k, p] of [['king', 0.06], ['puffer', 0.07], ['healer', 0.06], ['bandit', 0.05]]) {
+    if (!fam[k]) continue;
+    acc += p * (bait[k] || 1);
+    if (rf < acc) { special = k; break; }
+  }
   const { mapW, mapH } = world, bag = bagPos(world);
   let x, y;
   for (let k = 0; k < 14; k++) {
@@ -554,7 +564,7 @@ function spawnPack(world, anywhere = false) {
     if ((x - bag.x) ** 2 + (y - bag.y) ** 2 > 260 * 260) break;
   }
   const [lo, hi] = PACK_SIZE[type] || PACK_SIZE[ENEMIES[type].look] || [6, 10];
-  const n = Math.round(rnd(lo, hi) * (world.stats?.packMult || 1));
+  const n = Math.round(rnd(lo, hi) * (world.stats?.packMult || 1)) + ((world.stats?.cardFx || {})['pack:' + type] || 0);
   const pack = { x, y, a: rnd(0, Math.PI * 2), n: 0 };
   for (let i = 0; i < n; i++) {
     const a = rnd(0, Math.PI * 2), d = Math.sqrt(Math.random()) * (24 + n * 3.5);
@@ -745,9 +755,32 @@ function keepPouches(world) {
   for (const c of world.coins) if (c.item && !c.dead) { c.dead = true; gotItem(world, c.item); }
 }
 
+// Effets de jeu des cartes équipées (voir cards.js) au moment où un ennemi tombe.
+function cardKill(world, e) {
+  const cf = world.stats.cardFx, r = world.run;
+  if (!cf || !r || e.boss || e.fake || e.guard) return;
+  let m = 1;
+  if (cf['type:' + e.type]) m *= 1 + cf['type:' + e.type] / 100;
+  if (e.event) { if (m > 1) e.value *= m; return; }
+  if (cf.elite && e.elite) m *= 1 + cf.elite / 100;
+  if (cf.first && r.kills <= cf.first) m *= 2;
+  if (cf.last && r.duration - r.t <= cf.last) m *= 2;
+  if (cf.lead && e.pack && !e.pack.lead) { e.pack.lead = true; m *= cf.lead; world.texts.push({ x: e.x, y: e.y - 30, text: 'Chef ×' + cf.lead, color: '#e7d3a1', size: 14, life: 0.9 }); }
+  if (m !== 1) e.value *= m;
+  if (cf.every && r.kills % 15 === 0) {
+    coinRain(world, e.x, e.y, 8, avgFoeValue(world) * cf.every / 8, 40);
+    world.texts.push({ x: e.x, y: e.y - 30, text: 'Trésor !', color: '#ffd246', size: 15, life: 1 });
+  }
+  if (cf.goldEvery && r.kills % Math.max(8, Math.round(cf.goldEvery)) === 0 && world.phase === 'expedition') {
+    const g = spawnEnemy(world, false, 'wisp');
+    if (!g.gold) { g.gold = true; g.value *= GOLD_WISP.value; g.hp *= GOLD_WISP.hp; g.max = g.hp; world.texts.push({ x: g.x, y: g.y - 26, text: 'Feu follet doré !', color: GOLD_WISP.color, size: 15, life: 1.6 }); }
+  }
+}
 function killEnemy(world, e) {
   e.dead = true;
   world.run.kills++;
+  if (e.elite) world.run.eliteKills = (world.run.eliteKills || 0) + 1;
+  if (e.gold) world.run.goldKills = (world.run.goldKills || 0) + 1;
   if (!e.boss && !e.fake && world.mode === 'map' && onScreen(world, e.x, e.y)) {
     const dl = world.deaths || (world.deaths = []);
     if (dl.length < 40) dl.push({ x: e.x, y: e.y, type: e.type, def: e.def, elite: e.elite, gold: e.gold, event: e.event, ph: e.ph, face: Math.cos(e.a) > 0.2 ? 1 : -1, t: 0.45, life: 0.45 });
@@ -758,7 +791,8 @@ function killEnemy(world, e) {
   // un roi se divise en petits élémentaires
   if (e.def.king) {
     const weak = Object.keys(world.zone.spawn).find(k => ENEMIES[k].role === 'weak') || 'wisp';
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, c = spawnEnemy(world, false, weak, e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 30); c.value *= 3; c.kx = Math.cos(a) * 160; c.ky = Math.sin(a) * 160; }
+    const ns = 6 + ((world.stats.cardFx || {}).split || 0);
+    for (let i = 0; i < ns; i++) { const a = i / ns * Math.PI * 2, c = spawnEnemy(world, false, weak, e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 30); c.value *= 3; c.kx = Math.cos(a) * 160; c.ky = Math.sin(a) * 160; }
     world.texts.push({ x: e.x, y: e.y - 30, text: 'Le roi se divise !', color: '#ffd246', size: 16, life: 1.2 });
   }
   if (e.def.mvp) { world.texts.push({ x: e.x, y: e.y - 34, text: 'Lapin d\'or !', color: '#ffe14a', size: 22, life: 1.6 }); shake(world, 8); }
@@ -773,8 +807,10 @@ function killEnemy(world, e) {
   maybeTreat(world, e);
   // cartes de créature (Cabinet de curiosités)
   const rc = world.run;
-  if (world.stats.cards && rc && !e.fake && !e.guard && (rc.cards = rc.cards || []).length < 3 && Math.random() < (e.boss ? 0.5 : CARD_DROP * (e.elite ? 5 : 1))) {
-    const cid = e.boss ? null : e.type;
+  if (world.stats.cards && rc && !e.fake && !e.guard && (rc.cards = rc.cards || []).length < 3) {
+    const luck = (world.stats.cardFx || {}).cards || 0;
+    const ch = e.boss ? 0.5 : CARD_DROP * (1 + luck / 100) * (e.event ? 12 : e.elite ? 5 : e.def.mvp || e.def.king ? 8 : 1);
+    const cid = Math.random() < ch ? rollCard(e.boss ? 'boss:' + String(world.zone.id).replace(/2$/, '') : e.type, luck) : null;
     if (cid) { rc.cards.push(cid); world.texts.push({ x: e.x, y: e.y - 34, text: 'Carte !', color: '#e7d3a1', size: 16, life: 1.2 }); sfx(world, 'gold'); }
   }
   const pal = { vein: ['#ffd246', '#8c8f86', '#fff3a8'], goblin: ['#6fae4c', '#ffd246', '#4a7d34'], mimic: ['#9a6238', '#ffd246', '#8a1e2a'], wisp: ['#ff9a3c', '#ffe682', '#e65032'], golem: ['#be7850', '#8c5238', '#6a3a24'], wind: ['#e6f7fb', '#8ed2e6', '#ffffff'] }[e.type] || ['#ff5a2a', '#ffb040', '#fff0b0'];
@@ -813,6 +849,7 @@ function killEnemy(world, e) {
     world.texts.push({ x: e.x, y: e.y - 30, text: 'Butin couronné !', color: '#ffd246', size: 16, life: 1.2 });
     if (world.stats.gearOn && world.gearCtx && Math.random() < 0.25) dropPouch(world, e, rollItem(world.gearCtx, 0), false);
   }
+  cardKill(world, e);
   const my = world.stats.myths || {};
   if (my.midas && !e.boss && !e.event && Math.random() < 0.05) {
     e.value *= 5; world.texts.push({ x: e.x, y: e.y - 30, text: 'Midas !', color: '#ffd246', size: 18, life: 1 });
