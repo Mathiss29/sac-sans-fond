@@ -2,7 +2,7 @@
 import { RARITIES as GEAR_RARITIES } from './gear.js';
 import { TIERS, ENEMIES, ARENA, bagMax, tierOf, tierRange } from './data.js';
 const UI_FONT = "'Silkscreen', 'Pixelify Sans', monospace";
-import { bagPos, canDrop, gloveRadius, attractionActive, focusActive, FOCUS_R, portalPos, RARITIES } from './game.js';
+import { bagPos, canDrop, gloveRadius, attractionActive, focusActive, FOCUS_R, portalPos, RARITIES, pointerWorld, areaAt } from './game.js';
 
 import { petSprite, treatSprite, accSprite, ACCESSORIES, PET_RARITIES, SPECIES } from './pets.js';
 import { buildSprites, loadHeroSheets, loadMonsterSheets, bagSprite, buildMap, buildArena, portalSprite } from './sprites.js';
@@ -897,14 +897,25 @@ function nightMask(g, world, t, camX, camY, fill) {
 }
 
 // Lieux nommés de la région : cercle pointillé au sol et nom en lettres pâles.
+// Zones de chasse : un ovale en pointillés, son nom et ce qu'elle change (monstres plus solides, plus d'or).
+// Sous le gant, la zone s'éclaire et une ligne explique en clair.
 function drawAreas(g, world, t) {
+  const pw = world.pointer && world.pointer.inside ? pointerWorld(world) : null, hov = pw && areaAt(world, pw.x, pw.y);
   for (const a of (world.zone && world.zone.areaList) || []) {
-    g.strokeStyle = 'rgba(255,240,200,.22)'; g.lineWidth = 3; g.setLineDash([10, 12]); g.lineDashOffset = -t * 6;
+    const on = a === hov, num = v => String(v).replace('.', ',');
+    if (on) { g.fillStyle = 'rgba(255,210,90,.06)'; g.beginPath(); g.ellipse(a.x, a.y, a.r, a.r / 1.4, 0, 0, 7); g.fill(); }
+    g.strokeStyle = on ? 'rgba(255,214,110,.55)' : 'rgba(255,240,200,.22)'; g.lineWidth = 3; g.setLineDash([10, 12]); g.lineDashOffset = -t * 6;
     g.beginPath(); g.ellipse(a.x, a.y, a.r, a.r / 1.4, 0, 0, 7); g.stroke(); g.setLineDash([]);
-    g.font = `400 18px ${UI_FONT}`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(36,22,30,.5)';
-    const ty = a.y - a.r / 1.4 + 22; g.strokeText(a.name.toUpperCase(), a.x, ty); g.fillStyle = 'rgba(255,240,200,.55)'; g.fillText(a.name.toUpperCase(), a.x, ty);
-    g.font = `400 12px ${UI_FONT}`; const sub = `PV ×${String(a.hp).replace('.', ',')} · butin ×${String(a.gold).replace('.', ',')}`;
-    g.strokeText(sub, a.x, ty + 16); g.fillText(sub, a.x, ty + 16);
+    g.font = `400 18px ${UI_FONT}`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(36,22,30,.6)';
+    const ty = a.y - a.r / 1.4 + 22, al = on ? .95 : .6;
+    g.strokeText(a.name.toUpperCase(), a.x, ty); g.fillStyle = `rgba(255,240,200,${al})`; g.fillText(a.name.toUpperCase(), a.x, ty);
+    g.font = `400 12px ${UI_FONT}`;
+    const s1 = `Monstres ×${num(a.hp)} plus solides`, s2 = `  ·  or ×${num(a.gold)}`, w1 = g.measureText(s1).width, w2 = g.measureText(s2).width, x0 = a.x - (w1 + w2) / 2;
+    g.textAlign = 'left';
+    g.strokeText(s1, x0, ty + 16); g.fillStyle = `rgba(255,170,140,${al})`; g.fillText(s1, x0, ty + 16);
+    g.strokeText(s2, x0 + w1, ty + 16); g.fillStyle = `rgba(255,214,90,${al})`; g.fillText(s2, x0 + w1, ty + 16);
+    g.textAlign = 'center';
+    if (on) { const s3 = 'Zone de chasse : plus dur, mais plus riche'; g.strokeText(s3, a.x, ty + 32); g.fillStyle = 'rgba(255,240,200,.8)'; g.fillText(s3, a.x, ty + 32); }
   }
 }
 

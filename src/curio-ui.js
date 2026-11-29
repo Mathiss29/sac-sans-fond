@@ -51,7 +51,7 @@ function render() {
   for (let i = 0; i < n; i++) {
     const id = c.eq[i];
     if (id && c.cards[id]) { const el = cardEl(id, c.cards[id].stars, { eq: true }); el.onclick = () => { c.eq.splice(i, 1); change(); }; el.title += ' · clic : retirer'; slots.append(el); }
-    else slots.append(h('div', 'cSlot', 'Emplacement libre'));
+    else slots.append(h('div', 'cuSlot', 'Emplacement libre'));
   }
   col1.append(slots);
   col1.append(h('p', 'cuHint', L('slot2') ? 'Les doublons ajoutent une étoile.' : 'Doublons : +2 éclats (« Grand album » : +1 étoile).'));
