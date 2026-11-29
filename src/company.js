@@ -87,14 +87,16 @@ export function initCompany(ctx) {
 }
 export function showView(v) { show(v); }
 function show(v) {
-  if (v !== 'tree' && v !== 'curio' && v !== 'epic' && v !== 'pets' && !L('armory')) return;
+  if (!['tree', 'curio', 'epic', 'pets', 'shop', 'quests'].includes(v) && !L('armory')) return;
   view = v; open = v === 'company';
   $('treeWrap').hidden = v !== 'tree'; $('company').hidden = v !== 'company'; $('album').hidden = v !== 'album';
   if ($('curio')) $('curio').hidden = v !== 'curio';
   if ($('epic')) $('epic').hidden = v !== 'epic';
   if ($('pets')) $('pets').hidden = v !== 'pets';
+  if ($('shop')) $('shop').hidden = v !== 'shop';
+  if ($('quests')) $('quests').hidden = v !== 'quests';
   document.querySelectorAll('#atelier .tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.view === v));
-  $('atelier').querySelector('.hintTxt').innerHTML = v === 'pets' ? 'Nourris tes familiers avec les friandises<br>ramassées en expédition' : v === 'curio' ? 'Clique une carte pour l\'équiper<br>Achète avant de partir' : v === 'company' ? 'Clique un objet pour l\'équiper<br>Survole pour comparer'
+  $('atelier').querySelector('.hintTxt').innerHTML = v === 'pets' ? 'Nourris tes familiers avec les friandises<br>ramassées en expédition' : v === 'shop' ? 'Achète une potion et un appât<br>avant de partir' : v === 'quests' ? 'Accepte une quête, puis remplis-la<br>pendant tes expéditions' : v === 'curio' ? 'Clique une carte pour l\'équiper<br>Achète avant de partir' : v === 'company' ? 'Clique un objet pour l\'équiper<br>Survole pour comparer'
     : v === 'album' ? 'Trouve des objets en expédition<br>pour remplir l\'album' : 'Clique une compétence pour l\'acheter<br>Glisse pour voir, molette pour zoomer';
   const g = gearOf(C.save);
   if (v === 'company') { g.news = 0; C.write(); }

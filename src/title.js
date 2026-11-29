@@ -87,7 +87,8 @@ export function initTitle(ctx) {
     else if (e.key === 'Enter' && !panel && document.activeElement === document.body) { e.preventDefault(); play(); }
   });
   // bouton pour revenir à l'accueil depuis l'Atelier
-  const back = h('button', 'ghost', '⌂ Menu'); back.type = 'button'; back.id = 'menuBtn'; back.title = 'Écran d\'accueil';
+  const back = h('button', 'ghost', 'Menu'); back.type = 'button';
+  const ico = h('i', 'ui-ico'); ico.style.setProperty('--i', 12); back.prepend(ico); back.id = 'menuBtn'; back.title = 'Écran d\'accueil';
   back.onclick = show;
   document.querySelector('#atelier .topRight').prepend(back);
   show();
