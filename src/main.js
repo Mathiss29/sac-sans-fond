@@ -1267,6 +1267,8 @@ initEpic({ get save() { return save; }, write: () => writeSave(save), fmt, enemy
   onChange: () => { stats = calcStats(); renderTree(); } });
 initPets({ get save() { return save; }, write: () => writeSave(save), play, onChange: () => { stats = calcStats(); } });
 trackLoading([heroSheetsReady, gearSheetReady, treeIcons, document.fonts && document.fonts.ready,
+  // chiffres lisibles : chargés d'avance pour que le canevas (gains, dégâts) les ait tout de suite
+  document.fonts && Promise.all([400, 500, 600, 700].map(w => document.fonts.load(`${w} 16px 'Chiffres SSF'`, '0').catch(() => null))),
   new Promise(ok => { const im = new Image(); im.onload = im.onerror = ok; im.src = 'assets/logo.png'; })]);
 initTitle({ get save() { return save; }, world, fmt, version: VERSION, journal: JOURNAL, renderOptions, click: () => { unlockAudio(); unlockMusic(); play('click'); } });
 gearSheetReady.then(() => renderTree());

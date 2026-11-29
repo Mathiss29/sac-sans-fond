@@ -1,3 +1,8 @@
+/* Chiffres lisibles (7 en diagonale, 1 avec pied) devant Pixelify Sans : tools/construire-chiffres.py */
+@font-face { font-family: 'Chiffres SSF'; src: url('assets/fonts/chiffres-400.woff2') format('woff2'); font-weight: 400; unicode-range: U+0030-0039, U+0025; }
+@font-face { font-family: 'Chiffres SSF'; src: url('assets/fonts/chiffres-500.woff2') format('woff2'); font-weight: 500; unicode-range: U+0030-0039, U+0025; }
+@font-face { font-family: 'Chiffres SSF'; src: url('assets/fonts/chiffres-600.woff2') format('woff2'); font-weight: 600; unicode-range: U+0030-0039, U+0025; }
+@font-face { font-family: 'Chiffres SSF'; src: url('assets/fonts/chiffres-700.woff2') format('woff2'); font-weight: 700; unicode-range: U+0030-0039, U+0025; }
 /* Sac sans Fond : un plateau de jeu plein écran, HUD en parchemin sombre, Atelier du mage entre deux expéditions. */
 :root {
   --night: #141a11;
@@ -8,8 +13,8 @@
   --gold: #ffcf4a;
   --ember: #e8743b;
   --leaf: #8fd06a;
-  --display: 'Pixelify Sans', 'Courier New', monospace;
-  --body: 'Pixelify Sans', system-ui, sans-serif;
+  --display: 'Chiffres SSF', 'Pixelify Sans', 'Courier New', monospace;
+  --body: 'Chiffres SSF', 'Pixelify Sans', system-ui, sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
