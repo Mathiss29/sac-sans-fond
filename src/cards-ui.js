@@ -41,28 +41,31 @@ function drawArt(cv, id, frame = 0, dark = false, plain = false) {
 }
 
 // Une carte : cadre de rareté, bandeau, illustration, nom, étoiles, effet.
-// opts : { size: 'big' | 'mini' | 'slot', stars, copies, unknown, eq, isNew, animate }
+// opts : { size: 'big' | 'mini' | 'slot', stars, shiny, unknown, eq, isNew, plain }
 export function cardEl(id, opts = {}) {
   const C = CARDS[id], R = CARD_RARITIES[C.rarity], size = opts.size || 'mini';
-  const d = h('div', `tc tc-${size} tr${C.rarity}` + (opts.unknown ? ' unknown' : '') + (opts.eq ? ' eq' : '') + (C.boss ? ' boss' : ''));
+  const d = h('div', `tc tc-${size} tr${C.rarity}` + (opts.unknown ? ' unknown' : '') + (opts.eq ? ' eq' : '') + (C.boss ? ' boss' : '') + (opts.shiny && !opts.unknown ? ' shiny' : ''));
   d.style.setProperty('--r', R.color);
   const face = h('div', 'tcFace');
   if (size !== 'slot') face.append(h('div', 'tcRar', opts.unknown ? '???' : R.name));
   const art = h('div', 'tcArt'), cv = h('canvas'); cv.width = ART_W; cv.height = ART_H;
   drawArt(cv, id, 0, !!opts.unknown, !!opts.plain);
   art.append(cv);
-  if (!opts.unknown && C.rarity >= 2) art.append(h('div', 'tcShine'));
-  if (!opts.unknown && C.rarity >= 3) art.append(h('div', 'tcHolo'));
+  // fond animé de la région (grandes cartes) : neige, braises, spores…
+  if (!opts.unknown && size === 'big') art.append(h('div', 'tcAnim an-' + cardBg(id)));
+  if (!opts.unknown && (C.rarity >= 2 || opts.shiny)) art.append(h('div', 'tcShine'));
+  if (!opts.unknown && (C.rarity >= 3 || opts.shiny)) art.append(h('div', 'tcHolo'));
   face.append(art);
   face.append(h('div', 'tcName', opts.unknown ? '???' : C.name));
   if (!opts.unknown) {
     const st = h('div', 'tcStars');
     for (let i = 1; i <= STAR_MAX; i++) st.append(h('span', i <= (opts.stars || 1) ? 'on' : '', '★'));
     face.append(st);
-    if (size === 'big') face.append(h('div', 'tcFx', cardText(id, opts.stars || 1)));
+    if (size === 'big') face.append(h('div', 'tcFx', cardText(id, opts.stars || 1, opts.shiny)));
   }
   if (C.boss) face.append(h('div', 'tcBoss', 'Boss'));
   if (opts.isNew) face.append(h('div', 'tcNew', 'Nouveau'));
+  if (opts.shiny && !opts.unknown) { face.append(h('div', 'tcShinyTag', '✦')); for (let i = 0; i < 4; i++) { const k = h('i', 'tcSpk'); k.style.cssText = `left:${12 + (i * 29) % 80}%;top:${10 + (i * 37) % 70}%;animation-delay:${i * 0.45}s`; d.append(k); } }
   d.append(face);
   if (C.rarity >= 4 && !opts.unknown) d.append(h('div', 'tcAura'));
   if (size === 'big' && !opts.unknown && (opts.plain || !CARD_ART.has(id))) {   // la créature bouge sur la grande carte
@@ -75,7 +78,7 @@ export function cardEl(id, opts = {}) {
       d.style.setProperty('--rx', (-y * 10).toFixed(1) + 'deg'); d.style.setProperty('--ry', (x * 12).toFixed(1) + 'deg'); d.style.setProperty('--hx', ((x + 0.5) * 100).toFixed(0) + '%'); });
     d.addEventListener('pointerleave', () => { d.style.setProperty('--rx', '0deg'); d.style.setProperty('--ry', '0deg'); });
   }
-  d.title = opts.unknown ? `Carte inconnue : elle tombe de « ${cardSrcName(id)} »` : `${C.name} · ${R.name} · ${cardText(id, opts.stars || 1)}`;
+  d.title = opts.unknown ? `Carte inconnue : elle tombe de « ${cardSrcName(id)} »` : `${C.name}${opts.shiny ? ' (brillante)' : ''} · ${R.name} · ${cardText(id, opts.stars || 1, opts.shiny)}`;
   return d;
 }
 
@@ -120,7 +123,7 @@ export function renderCards(box, C) {
     const row = h('div', 'tcRow');
     for (const id of g.ids) {
       const cd = c.cards[id];
-      const el = cardEl(id, { size: 'mini', unknown: !cd, stars: cd && cd.stars, eq: c.eq.includes(id), isNew: cd && cd.isNew });
+      const el = cardEl(id, { size: 'mini', unknown: !cd, stars: cd && cd.stars, shiny: cd && cd.shiny, eq: c.eq.includes(id), isNew: cd && cd.isNew });
       if (id === sel) el.classList.add('sel');
       el.onclick = () => { sel = id; if (cd && cd.isNew) { delete cd.isNew; C.write(); } C.redraw(); };
       row.append(el);
@@ -133,7 +136,7 @@ export function renderCards(box, C) {
   const stage = h('div', 'tcStage');
   const cd = c.cards[sel];
   stage.append(h('div', 'tcRays'));
-  stage.append(cardEl(sel, { size: 'big', unknown: !cd, stars: cd && cd.stars }));
+  stage.append(cardEl(sel, { size: 'big', unknown: !cd, stars: cd && cd.stars, shiny: cd && cd.shiny }));
   root.append(stage);
 
   // --- fiche ---
@@ -142,13 +145,14 @@ export function renderCards(box, C) {
   info.append(h('h3', '', cd ? Cd.name : '???'));
   info.append(h('div', 'tcInfoRar', `${R.name}${Cd.boss ? ' · carte de boss' : ''}`));
   if (cd) {
-    info.append(h('p', 'tcInfoFx', cardText(sel, cd.stars)));
+    info.append(h('p', 'tcInfoFx', cardText(sel, cd.stars, cd.shiny)));
+    if (cd.shiny) info.append(h('div', 'tcInfoShiny', '✦ Carte brillante : effet ×1,5'));
     const st = h('div', 'tcStars big'); for (let i = 1; i <= STAR_MAX; i++) st.append(h('span', i <= cd.stars ? 'on' : i > starCap(s) ? 'cap' : '', '★')); info.append(st);
     if (cd.stars < starCap(s)) {
       const need = toNextStar(cd);
       info.append(h('div', 'tcNext', `Étoile suivante : encore ${need - cd.copies} copie${need - cd.copies > 1 ? 's' : ''}`));
       const pb = h('div', 'tcBar'), fill = h('i'); fill.style.width = (cd.copies / need * 100) + '%'; pb.append(fill); info.append(pb);
-      info.append(h('div', 'tcSoft', `${cardText(sel, cd.stars + 1).replace(/^/, 'Puis : ')}`));
+      info.append(h('div', 'tcSoft', 'Puis : ' + cardText(sel, cd.stars + 1, cd.shiny)));
     } else if (cd.stars < STAR_MAX) info.append(h('div', 'tcNext', '3 étoiles au plus : le « Grand album » de l\'arbre ouvre les étoiles 4 et 5'));
     else info.append(h('div', 'tcNext gold', 'Carte au maximum ! Les doublons donnent des éclats.'));
     const eq = c.eq.includes(sel);
@@ -157,6 +161,7 @@ export function renderCards(box, C) {
     info.append(b);
   } else {
     info.append(h('p', 'tcInfoFx dim', `Tombe de : ${cardSrcName(sel)}`));
+    info.append(h('p', 'tcSoft', 'Une carte trouvée sur 50 est brillante : son effet est multiplié par 1,5.'));
     info.append(h('p', 'tcSoft', CARDS[sel].boss ? 'Bats ce boss dans son antre pour avoir une chance de l\'obtenir.' : 'Une chance à chaque créature vaincue ; les élites en lâchent plus souvent.'));
   }
   root.append(info);
@@ -171,8 +176,8 @@ export function renderCards(box, C) {
     if (i >= n) { cell.classList.add('lock'); cell.append(h('span', 'lk', '🔒'), h('span', '', 'Arbre : emplacement de carte')); }
     else if (id && c.cards[id]) {
       cell.classList.add('full'); cell.style.setProperty('--r', CARD_RARITIES[CARDS[id].rarity].color);
-      cell.append(cardEl(id, { size: 'slot', stars: c.cards[id].stars }));
-      const tx = h('div', 'tcSlotTx'); tx.append(h('b', '', CARDS[id].name), h('span', '', cardText(id, c.cards[id].stars))); cell.append(tx);
+      cell.append(cardEl(id, { size: 'slot', stars: c.cards[id].stars, shiny: c.cards[id].shiny }));
+      const tx = h('div', 'tcSlotTx'); tx.append(h('b', '', CARDS[id].name), h('span', '', cardText(id, c.cards[id].stars, c.cards[id].shiny))); cell.append(tx);
       cell.onclick = () => { sel = id; C.redraw(); };
       cell.title = 'Clic : voir la carte';
     } else cell.append(h('span', 'tcSoft', 'Emplacement libre'));
@@ -190,15 +195,19 @@ export function showCardReveal(got, C, done) {
   const row = h('div', 'tcRevealRow');
   got.forEach((o, i) => {
     const flip = h('div', 'tcFlip'), inner = h('div', 'tcFlipIn');
-    const back = h('div', 'tcBack'); back.append(h('div', 'tcBackSeal'));
-    const front = cardEl(o.id, { size: 'big', stars: o.stars, isNew: o.isNew });
+    // dos de carte aux couleurs de la région d'origine, avec son paysage dans le sceau
+    const reg = cardBg(o.id), back = h('div', 'tcBack bk-' + reg), seal = h('div', 'tcBackSeal');
+    seal.style.backgroundImage = `url(assets/sprites/cartes/${reg}.png)`;
+    back.append(seal, h('div', 'tcBackName', CARDS[o.id].boss ? 'Boss' : cardRegion(o.id) === 'special' ? 'Trésor' : (ZONES.find(z => z.id === cardRegion(o.id)) || {}).name || ''));
+    const front = cardEl(o.id, { size: 'big', stars: o.stars, isNew: o.isNew || o.shinyNow, shiny: o.shiny });
     front.classList.add('tcFront');
     inner.append(back, front); flip.append(inner);
-    const tag = o.isNew ? `Nouvelle carte ${CARD_RARITIES[CARDS[o.id].rarity].name.toLowerCase()} !` : o.up ? `${o.stars} étoiles !` : o.copy ? `Copie ${o.copies} / ${o.need} vers l'étoile suivante` : `Au maximum : +${o.shards} éclats`;
-    flip.append(h('div', 'tcTag' + (o.isNew || o.up ? ' hot' : ''), tag));
+    const tag = o.shinyNow ? 'Carte brillante ! Effet ×1,5' : o.isNew && o.shiny ? 'Nouvelle carte brillante !' : o.isNew ? `Nouvelle carte ${CARD_RARITIES[CARDS[o.id].rarity].name.toLowerCase()} !` : o.up ? `${o.stars} étoiles !` : o.copy ? `Copie ${o.copies} / ${o.need} vers l'étoile suivante` : `Au maximum : +${o.shards} éclats`;
+    flip.append(h('div', 'tcTag' + (o.isNew || o.up || o.shiny ? ' hot' : ''), tag));
+    if (o.shiny) flip.classList.add('shinyFlip');
     flip.style.setProperty('--r', CARD_RARITIES[CARDS[o.id].rarity].color);
     flip.classList.add('tr' + CARDS[o.id].rarity);
-    const turn = () => { if (flip.classList.contains('open')) return; flip.classList.add('open'); C.play(CARDS[o.id].rarity >= 3 ? 'firstLegend' : CARDS[o.id].rarity >= 1 ? 'tier' : 'gold'); };
+    const turn = () => { if (flip.classList.contains('open')) return; flip.classList.add('open'); C.play(CARDS[o.id].rarity >= 3 || o.shinyNow || (o.isNew && o.shiny) ? 'firstLegend' : CARDS[o.id].rarity >= 1 ? 'tier' : 'gold'); };
     flip.onclick = turn;
     setTimeout(turn, 700 + i * 650);
     row.append(flip);

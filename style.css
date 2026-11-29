@@ -1195,3 +1195,58 @@ body span.nDown { color: #ff7a6a; }
 .tcTag.hot { color: var(--r); text-shadow: 0 0 10px var(--r); }
 .tcFlip.open .tcTag { opacity: 1; }
 .tcFlipIn .tcFront.tc-big { transform: rotateY(180deg); }
+
+/* cartes brillantes : cadre doré, reflet et holographique, petites étoiles */
+.tc.shiny { background: linear-gradient(135deg, #fff3b0, #c8902a 30%, #fff6c8 50%, #b07a20 70%, #ffe68a); box-shadow: 0 0 0 2px #0e130b, 0 0 14px rgba(255, 214, 90, .55); }
+.tc.shiny .tcFace { background: linear-gradient(170deg, color-mix(in srgb, #ffd246 35%, #2a2a22), #1a1d16 60%); }
+.tc.shiny .tcName { background: linear-gradient(90deg, #ffe9a0, #fff8dc, #ffe9a0); }
+.tcShinyTag { position: absolute; left: 6px; bottom: 6px; font-size: 12px; color: #ffd246; text-shadow: 0 0 6px #ffd246; }
+.tc-mini .tcShinyTag { left: 3px; bottom: 2px; font-size: 9px; }
+.tcSpk { position: absolute; z-index: 3; width: 7px; height: 7px; margin: -3px; pointer-events: none; background: #fff8d0; box-shadow: 0 0 6px #ffd246;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); transform: scale(0); animation: rarSpark 1.9s ease-in-out infinite; }
+.tc-mini .tcSpk, .tc-slot .tcSpk { width: 5px; height: 5px; }
+.tcInfoShiny { font: 400 13px var(--ui); color: #ffd246; text-shadow: 0 0 8px rgba(255, 210, 70, .6); }
+
+/* fonds animés par région (grandes cartes) */
+.tcAnim { position: absolute; inset: 0; pointer-events: none; }
+.an-gel { background-image: radial-gradient(circle, #fff 1.3px, transparent 1.7px), radial-gradient(circle, rgba(255,255,255,.65) 1px, transparent 1.4px);
+  background-size: 44px 44px, 26px 26px; animation: anSnow 7s linear infinite; }
+@keyframes anSnow { to { background-position: 22px 88px, -13px 52px; } }
+.an-enfers, .an-brasier { background-image: radial-gradient(circle, #ffb040 1.3px, transparent 1.8px), radial-gradient(circle, #ff5a2a 1px, transparent 1.5px);
+  background-size: 50px 50px, 31px 31px; animation: anRise 5s linear infinite, anFlick 1.2s steps(2) infinite; }
+@keyframes anRise { to { background-position: 10px -100px, -8px -62px; } }
+@keyframes anFlick { 50% { opacity: .65; } }
+.an-lumi { background-image: radial-gradient(circle, #7fffd0 1.4px, transparent 2px), radial-gradient(circle, rgba(200,255,240,.7) 1px, transparent 1.5px);
+  background-size: 48px 48px, 34px 34px; animation: anRise 9s linear infinite, anGlow 2.4s ease-in-out infinite; }
+@keyframes anGlow { 50% { opacity: .4; } }
+.an-automne { background-image: radial-gradient(circle, #e8803a 1.8px, transparent 2.3px), radial-gradient(circle, #c8442a 1.4px, transparent 1.9px);
+  background-size: 52px 52px, 38px 38px; animation: anLeaf 6s linear infinite; }
+@keyframes anLeaf { to { background-position: -52px 104px, 38px 76px; } }
+.an-marais, .an-clairiere { background-image: radial-gradient(circle, #d8ff7a 1.4px, transparent 2px), radial-gradient(circle, #fff8a0 1px, transparent 1.6px);
+  background-size: 46px 46px, 33px 33px; animation: anDrift 8s ease-in-out infinite alternate, anGlow 1.8s ease-in-out infinite; }
+@keyframes anDrift { to { background-position: 18px -24px, -14px -20px; } }
+.an-desert { background-image: radial-gradient(circle, rgba(255,230,170,.8) 1px, transparent 1.5px), radial-gradient(circle, rgba(230,190,120,.7) 1px, transparent 1.4px);
+  background-size: 30px 22px, 21px 17px; animation: anWind 3s linear infinite; }
+@keyframes anWind { to { background-position: 60px 4px, 42px -3px; } }
+.an-grotte, .an-tresor, .an-crypte, .an-bibliotheque { background-image: radial-gradient(circle, #fff 1.2px, transparent 1.7px), radial-gradient(circle, #e8c8ff 1px, transparent 1.5px);
+  background-size: 37px 41px, 53px 29px; background-position: 5px 9px, 20px 3px; animation: anTwinkle 2.2s steps(3) infinite; }
+.an-tresor { background-image: radial-gradient(circle, #fff6c0 1.2px, transparent 1.7px), radial-gradient(circle, #ffd246 1px, transparent 1.5px); }
+@keyframes anTwinkle { 0% { opacity: .2; } 50% { opacity: 1; } 100% { opacity: .2; background-position: 23px 17px, 7px 21px; } }
+.an-ciel { background-image: radial-gradient(ellipse 14px 5px, rgba(255,255,255,.55) 60%, transparent 100%);
+  background-size: 70px 40px; animation: anCloud 12s linear infinite; }
+@keyframes anCloud { to { background-position: 140px 0; } }
+.an-neant { background-image: radial-gradient(circle, #c08aff 1.3px, transparent 1.8px), radial-gradient(circle, rgba(120,60,200,.8) 1.1px, transparent 1.6px);
+  background-size: 42px 42px, 29px 29px; animation: anRise 10s linear infinite, anGlow 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .tcAnim, .tcSpk { animation: none !important; } }
+
+/* dos de carte par région */
+.tcBack { --b1: #3a2a52; --b2: #2e2242; background: repeating-linear-gradient(45deg, var(--b1) 0 10px, var(--b2) 10px 20px); flex-direction: column; gap: 14px; display: flex; align-items: center; justify-content: center; }
+.tcBackSeal { background-size: cover; background-position: center; image-rendering: pixelated; border: 4px solid #e7d3a1; }
+.tcBackSeal::after { content: ''; }
+.tcBackName { font: 400 13px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: #fff3c8; background: rgba(14, 19, 11, .75); padding: 3px 10px; border-radius: 3px; }
+.bk-clairiere { --b1: #3e6a2a; --b2: #335a22; } .bk-marais { --b1: #2e4a2a; --b2: #243c22; } .bk-automne { --b1: #7a3a1a; --b2: #642e14; }
+.bk-gel { --b1: #3a5a8a; --b2: #2e4a74; } .bk-desert { --b1: #8a5a2a; --b2: #744a22; } .bk-grotte { --b1: #4a2a7a; --b2: #3c2264; }
+.bk-lumi { --b1: #1a4a4a; --b2: #143c3c; } .bk-enfers, .bk-brasier { --b1: #6a1a1a; --b2: #541414; } .bk-ciel { --b1: #5a7aa0; --b2: #4a6a8a; }
+.bk-neant { --b1: #3a1a4a; --b2: #2c143a; } .bk-tresor { --b1: #7a5a1a; --b2: #644a14; } .bk-crypte, .bk-bibliotheque { --b1: #3a3a3a; --b2: #2c2c2c; }
+.shinyFlip .tcBack { border-color: #ffd246; box-shadow: 0 0 0 3px #0e130b, 0 0 40px #ffd246; }
+.tc-big .tcNew { left: 8px; transform: none; border-radius: 0 0 3px 3px; } .tc-big.boss .tcNew { left: 58px; }

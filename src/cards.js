@@ -14,6 +14,8 @@ export const CARD_RARITIES = [
 export const STAR_MAX = 5;
 export const STAR_MAX_SMALL = 3;              // sans le « Grand album »
 export const STAR_COPIES = [0, 1, 2, 3, 5];   // copies pour passer de n à n+1 étoiles
+export const SHINY_CHANCE = 0.02;            // une carte trouvée sur 50 est brillante (effet ×1,5)
+export const SHINY_MULT = 1.5;
 export const CARD_DROP = 0.004;               // par ennemi vaincu (élites ×5), 3 cartes au plus par expédition
 
 // [id, créature, rareté, effet, valeur à 1 étoile, gain par étoile, nom, texte ({v} = valeur)]
@@ -116,8 +118,12 @@ export const cardBg = id => { if (id === 'boss_clairiere') return 'brasier'; con
 export const cardSrcName = id => { const c = CARDS[id]; return c.boss ? (ZONES.find(z => z.id === c.zone)?.boss?.name || 'Boss') : ENEMIES[c.src]?.name || c.src; };
 export const cardLook = id => { const c = CARDS[id]; return c.boss ? (ZONES.find(z => z.id === c.zone)?.boss?.look || 'boss') : c.src; };
 
-export const cardValue = (id, stars) => Math.round((CARDS[id].base + CARDS[id].step * (stars - 1)) * 10) / 10;
-export const cardText = (id, stars) => CARDS[id].text.replace('{v}', String(cardValue(id, Math.max(1, stars))).replace('.', ','));
+export const cardValue = (id, stars, shiny = false) => {
+  const C = CARDS[id], v = C.base + C.step * (stars - 1);
+  // brillante : l'effet est renforcé (pour « toutes les N éliminations », N baisse au lieu de monter)
+  return Math.round((shiny ? (C.step < 0 ? v / SHINY_MULT : v * SHINY_MULT) : v) * 10) / 10;
+};
+export const cardText = (id, stars, shiny = false) => CARDS[id].text.replace('{v}', String(cardValue(id, Math.max(1, stars), shiny)).replace('.', ','));
 export const starCap = save => (save.level && save.level.slot2 > 0) ? STAR_MAX : STAR_MAX_SMALL;
 export const cardSlots = level => 1 + ((level && level.slot) || 0);
 
@@ -137,12 +143,16 @@ export function addCards(save, ids, gearOf) {
   const c = cardsOfSave(save), out = [], cap = starCap(save);
   for (const id of ids) {
     if (!CARDS[id]) continue;
-    const have = c.cards[id];
-    if (!have) { c.cards[id] = { stars: 1, copies: 0, isNew: true }; c.news++; out.push({ id, isNew: true, stars: 1 }); continue; }
-    if (have.stars >= cap) { const n = 2 + 2 * CARDS[id].rarity; gearOf(save).shards += n; out.push({ id, shards: n, stars: have.stars }); continue; }
+    const have = c.cards[id], shiny = Math.random() < SHINY_CHANCE;
+    if (!have) { c.cards[id] = { stars: 1, copies: 0, isNew: true, ...(shiny ? { shiny: true } : {}) }; c.news++; out.push({ id, isNew: true, stars: 1, shiny }); continue; }
+    // une copie brillante rend la carte brillante pour de bon (et compte quand même comme copie)
+    const shinyNow = shiny && !have.shiny;
+    if (shinyNow) { have.shiny = true; have.isNew = true; c.news++; }
+    if (shinyNow && have.stars >= cap) { out.push({ id, shinyNow, shiny: true, stars: have.stars }); continue; }
+    if (have.stars >= cap) { const n = 2 + 2 * CARDS[id].rarity; gearOf(save).shards += n; out.push({ id, shards: n, stars: have.stars, shiny: !!have.shiny }); continue; }
     have.copies++;
-    if (have.copies >= toNextStar(have)) { have.copies = 0; have.stars++; out.push({ id, up: true, stars: have.stars }); }
-    else out.push({ id, copy: true, stars: have.stars, copies: have.copies, need: toNextStar(have) });
+    if (have.copies >= toNextStar(have)) { have.copies = 0; have.stars++; out.push({ id, up: true, stars: have.stars, shiny: !!have.shiny, shinyNow }); }
+    else out.push({ id, copy: true, stars: have.stars, copies: have.copies, need: toNextStar(have), shiny: !!have.shiny, shinyNow });
   }
   // place libre : la carte s'équipe toute seule (une seule carte de boss)
   for (const o of out) if (o.isNew && c.eq.length < cardSlots(save.level) && !(CARDS[o.id].boss && c.eq.some(e => CARDS[e].boss))) c.eq.push(o.id);
@@ -168,7 +178,7 @@ export function cardBonus(save, out, heroes) {
   const fx = out.cardFx = out.cardFx || {};
   for (const id of c.eq.slice(0, cardSlots(save.level))) {
     const cd = c.cards[id], C = CARDS[id]; if (!cd || !C) continue;
-    const v = cardValue(id, cd.stars);
+    const v = cardValue(id, cd.stars, !!cd.shiny);
     if (HERO_FX.includes(C.fx)) { for (const k of heroes) out[C.fx][k] = (out[C.fx][k] || 0) + v; }
     else if (STAT_FX.includes(C.fx)) out[C.fx] = (out[C.fx] || 0) + v;
     else if (C.fx === 'goldEvery') fx.goldEvery = fx.goldEvery ? Math.min(fx.goldEvery, v) : v;
