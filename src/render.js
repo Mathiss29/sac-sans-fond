@@ -5,10 +5,10 @@ const UI_FONT = "'Silkscreen', 'Pixelify Sans', monospace";
 import { bagPos, canDrop, gloveRadius, attractionActive, focusActive, FOCUS_R, portalPos, RARITIES, pointerWorld, areaAt } from './game.js';
 
 import { petSprite, treatSprite, accSprite, ACCESSORIES, PET_RARITIES, SPECIES } from './pets.js';
-import { buildSprites, loadHeroSheets, loadMonsterSheets, loadBagSheets, bagSprite, buildMap, buildArena, portalSprite } from './sprites.js';
+import { buildSprites, loadHeroSheets, loadMonsterSheets, loadBagSheets, loadSatchelSheet, bagSprite, buildMap, buildArena, portalSprite } from './sprites.js';
 
 const SPR = buildSprites();
-export const heroSheetsReady = Promise.all([loadHeroSheets(), loadBagSheets(), loadMonsterSheets().then(() => { for (const k in iconCache) delete iconCache[k]; for (const k in tintCache) delete tintCache[k]; })]);
+export const heroSheetsReady = Promise.all([loadHeroSheets(), loadBagSheets(), loadSatchelSheet(), loadMonsterSheets().then(() => { for (const k in iconCache) delete iconCache[k]; for (const k in tintCache) delete tintCache[k]; })]);
 
 // Taille d'un pixel d'art à l'écran : 2 en général (vue large), 3 sur très grand écran.
 export function pixelSize(w, h) { return Math.max(2, Math.min(4, Math.floor(Math.min(w, h) / 420))); }
@@ -523,8 +523,9 @@ export function render(g, world, dpr) {
     const a = c.fly ? 1 : Math.min(1, c.life / 1.5);
     const blink = !c.fly && c.life < 1.5 ? (Math.sin(t * 20) > 0 ? 1 : 0.4) : 1;
     g.globalAlpha = a * blink;
-    const im = c.treat ? treatSprite(c.treat) : SPR.loot[c.kind || 'coin'] || SPR.coin;
-    const k = c.item ? px + 1 : c.kind && c.kind !== 'coin' ? px : (c.big ? px + 1 : px);
+    const painted = c.item && SPR.satchels ? SPR.satchels[c.golden ? 5 : c.item.rarity] : null; // besace peinte de sa rareté
+    const im = painted || (c.treat ? treatSprite(c.treat) : SPR.loot[c.kind || 'coin'] || SPR.coin);
+    const k = painted ? (px + 1) * 0.42 : c.item ? px + 1 : c.kind && c.kind !== 'coin' ? px : (c.big ? px + 1 : px);
     const nk = c.near ? 1.3 : 1;
     const s = im.width * k * nk, sh2 = im.height * k * nk;
     const z = c.z || 0;
@@ -547,7 +548,7 @@ export function render(g, world, dpr) {
           g.fillRect(Math.round(c.x - bw / 6), Math.round(c.y - z - 900), Math.max(px, Math.round(bw / 3)), 900);
         }
         g.globalAlpha = (0.35 + 0.15 * Math.sin(t * 6)) * (c.golden || c.item.rarity >= 3 ? 1.4 : 1); g.fillStyle = col;
-        g.beginPath(); g.arc(c.x, c.y - z, s * (c.item.rarity >= 2 ? 1.5 : 1.2), 0, 7); g.fill();
+        g.beginPath(); g.arc(c.x, c.y - z, s * (c.item.rarity >= 2 ? 1.5 : 1.2) * (painted ? 0.75 : 1), 0, 7); g.fill();
         if (!c.fly) g.fillRect(Math.round(c.x - px), Math.round(c.y - z - s * 3), px * 2, Math.round(s * 2.4));
         g.restore();
       } else if (c.kind !== 'bar') { // halo des gemmes et couronnes

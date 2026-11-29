@@ -539,6 +539,24 @@ export function loadBagSheets(base = 'assets/sprites/sacs/') {
   })));
 }
 
+// Besaces peintes : commune, rare, épique, légendaire, mythique, puis la besace en or.
+export function loadSatchelSheet(src = 'assets/sprites/sacs/besaces.png', cw = 36, ch = 35) {
+  return new Promise(ok => {
+    const im = new Image();
+    im.onload = () => {
+      SPR.satchels = [];
+      for (let k = 0; k < 6; k++) {
+        const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+        c.getContext('2d').drawImage(im, k * cw, 0, cw, ch, 0, 0, cw, ch);
+        SPR.satchels.push(c);
+      }
+      ok(true);
+    };
+    im.onerror = () => ok(false);
+    im.src = src;
+  });
+}
+
 export function buildSprites() {
   if (SPR.ready) return SPR;
   SPR.heroes = {};
