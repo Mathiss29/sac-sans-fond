@@ -76,10 +76,13 @@ ZONES.forEach((z, i) => [0, 1].forEach(hard => {
     // familles qui apparaissent selon l'avancée
     families: { king: n >= 2, puffer: n >= 3, healer: n >= 5, bandit: n >= 6, mvp: n >= 8 } });
 }));
+// Renaissance : PV et butin multipliés dans tous les niveaux (voir rebirth.js, réglé par main.js)
+let REBORN_MODS = { hp: 1, value: 1, n: 0 };
+export function setRebornMods(m) { REBORN_MODS = { hp: 1, value: 1, n: 0, ...m }; }
 // Zone du niveau : couleurs et boss de la région, multiplicateurs du niveau.
 export function levelZone(lv) {
   const L = typeof lv === 'number' ? LEVELS[lv] : lv, z = ZONES[L.zone];
-  return { ...z, id: L.id, level: L.i, levelName: L.name, hard: L.hard, families: L.families, hpMult: L.hp, valueMult: L.value,
+  return { ...z, id: L.id, level: L.i, levelName: L.name, hard: L.hard, families: L.families, hpMult: L.hp * REBORN_MODS.hp, valueMult: L.value * REBORN_MODS.value, reborn: REBORN_MODS.n,
     boss: { ...z.boss, faster: L.hard ? 1.35 : 1 } };
 }
 

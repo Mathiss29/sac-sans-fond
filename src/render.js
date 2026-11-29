@@ -384,6 +384,39 @@ export function drawBag(g, x, y, tierIdx, fill, t, shake = 0, px = 3) {
   }
 }
 
+// Renaissance : une petite étoile tourne autour du sac par renaissance (une grande étoile vaut cinq).
+const STAR = ['..#..', '.###.', '#####', '.###.', '..#..'];
+function pixStar(g, x, y, k, col, a = 1) {
+  g.globalAlpha = a; g.fillStyle = col;
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (STAR[j][i] === '#' && (j === 2 || i === 2 || k > 1.2)) g.fillRect(Math.round(x + (i - 2) * k), Math.round(y + (j - 2) * k), Math.ceil(k), Math.ceil(k));
+  g.globalAlpha = 1;
+}
+export function drawRebirthStars(g, x, y, n, t, px = 3) {
+  if (!(n > 0)) return;
+  const big = Math.floor(n / 5), small = n % 5, list = [...Array(big).fill(1.6), ...Array(small).fill(1)], m = list.length;
+  list.forEach((sz, i) => {
+    const an = t * 0.9 + i * Math.PI * 2 / m, front = Math.sin(an) > 0;
+    const sx = x + Math.cos(an) * px * 24, sy = y - px * 3 + Math.sin(an) * px * 7;
+    const k = px * 1.5 * sz * (front ? 1.15 : 0.85), tw = 0.75 + 0.25 * Math.sin(t * 5 + i * 1.7);
+    g.globalAlpha = 0.18 * tw; g.fillStyle = '#fff1a8'; g.beginPath(); g.arc(sx, sy, k * 2.2, 0, 7); g.fill();
+    const o = front ? 1 : 0.65;
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) pixStar(g, sx - k * 0.5 + dx * Math.max(1, k * 0.35), sy - k * 0.5 + dy * Math.max(1, k * 0.35), k, '#10140d', o);   // contour sombre
+    pixStar(g, sx - k * 0.5, sy - k * 0.5, k, sz > 1 ? '#8ff4ff' : '#ffd84a', o);
+    g.globalAlpha = o * tw; g.fillStyle = '#ffffff'; g.fillRect(Math.round(sx - k * 0.5), Math.round(sy - k * 0.5), Math.ceil(k), Math.ceil(k)); g.globalAlpha = 1;
+  });
+}
+// Auréole des héros renés : un anneau doré qui flotte au-dessus de la tête (bleuté à partir de la 5e renaissance)
+export function drawHalo(g, x, y, n, t, px = 3) {
+  const fy = y + Math.sin(t * 2.2) * px * 0.6, w = px * 4.2, hh = px * 1.3;
+  const col = n >= 5 ? '191,248,255' : '255,228,120';
+  g.save();
+  g.fillStyle = `rgba(${col},.22)`; g.beginPath(); g.ellipse(x, fy, w * 1.6, hh * 2.2, 0, 0, 7); g.fill();
+  g.lineWidth = Math.max(2, px * 0.8); g.strokeStyle = '#10140d'; g.beginPath(); g.ellipse(x, fy, w, hh, 0, 0, 7); g.stroke();
+  g.lineWidth = Math.max(1.5, px * 0.55); g.strokeStyle = `rgb(${col})`; g.beginPath(); g.ellipse(x, fy, w, hh, 0, 0, 7); g.stroke();
+  g.fillStyle = '#ffffff'; const sp = t * 2.5 % 7; g.fillRect(Math.round(x + Math.cos(sp) * w) - 1, Math.round(fy + Math.sin(sp) * hh) - 1, 2, 2);
+  g.restore();
+}
+
 // Sac peint : l'image suit le remplissage (presque vide, moitié, plein, prêt à craquer) et gonfle un peu entre deux.
 function drawPaintedBag(g, x, y, tier, frames, fill, t, shake, px) {
   const f = Math.max(0, fill);
@@ -465,12 +498,14 @@ export function render(g, world, dpr) {
       // remplissage du palier en cours : le sac peint passe de presque vide à prêt à craquer, puis change de matière
       const [lo, hi] = tierRange(tier, world.stats);
       drawBag(g, b.x, b.y + 30, tier, SPR.bags && SPR.bags[TIERS[tier].id] ? Math.min(1, (r.bag - lo) / (hi - lo)) : Math.min(1, r.bag / max), t, 0, px);
+      drawRebirthStars(g, b.x, b.y, world.stats.reborn, t, px);
       // gueule du sac
       g.strokeStyle = 'rgba(255,240,200,.18)'; g.setLineDash([3, 6]);
       g.beginPath(); g.arc(b.x, b.y, world.stats.bagMouth, 0, 7); g.stroke(); g.setLineDash([]);
     } else if (r.shake > 0) {
       const ct = r.climb ?? r.tier;
       drawBag(g, b.x, b.y + 30, ct, Math.min(1, r.bag / max) + 0.1, t, r.shake, px);
+      drawRebirthStars(g, b.x, b.y, world.stats.reborn, t, px);
       // nom du palier atteint au-dessus du sac, qui « saute » à chaque montée
       const age = r.climbAge || 0, sc = 1 + Math.max(0, 0.35 - age) * 1.6;
       g.save(); g.translate(Math.round(b.x), Math.round(b.y - 58)); g.scale(sc, sc);
@@ -525,7 +560,7 @@ export function render(g, world, dpr) {
     const a = c.fly ? 1 : Math.min(1, c.life / 1.5);
     const blink = !c.fly && c.life < 1.5 ? (Math.sin(t * 20) > 0 ? 1 : 0.4) : 1;
     g.globalAlpha = a * blink;
-    const painted = c.item && SPR.satchels ? SPR.satchels[c.golden ? 5 : c.item.rarity] : null; // besace peinte de sa rareté
+    const painted = c.item && SPR.satchels ? SPR.satchels[c.golden ? 5 : c.item.rarity >= 5 ? 6 : c.item.rarity] : null; // besace peinte de sa rareté
     const im = painted || (c.treat ? treatSprite(c.treat) : SPR.loot[c.kind || 'coin'] || SPR.coin);
     const k = painted ? (px + 1) * 0.42 : c.item ? px + 1 : c.kind && c.kind !== 'coin' ? px : (c.big ? px + 1 : px);
     const nk = c.near ? 1.3 : 1;
@@ -656,7 +691,11 @@ export function render(g, world, dpr) {
     const gr = g.createRadialGradient(u.x, u.y + 9, 2, u.x, u.y + 9, 24);
     gr.addColorStop(0, `rgba(${lk.col},${0.28 + 0.18 * pulse})`); gr.addColorStop(1, `rgba(${lk.col},0)`);
     g.fillStyle = gr; g.beginPath(); g.ellipse(u.x, u.y + 9, 24, 9, 0, 0, 7); g.fill();
-    if (lk.myth) for (let i = 0; i < 2; i++) {
+    if (lk.astral) for (let i = 0; i < 3; i++) {   // arme astrale : trois étoiles qui tournent
+      const an = t * 2.4 + i * 2.09, sx = u.x + Math.cos(an) * 18, sy = u.y - 4 + Math.sin(an) * 6;
+      pixStar(g, sx - 2, sy - 2, 1.5, ['#8ff4ff', '#ffb8f0', '#ffffff'][i], 0.95);
+    }
+    else if (lk.myth) for (let i = 0; i < 2; i++) {
       const an = t * 3 + i * Math.PI, sx = u.x + Math.cos(an) * 16, sy = u.y - 6 + Math.sin(an) * 5;
       g.fillStyle = `rgba(${lk.col},.9)`; g.fillRect(Math.round(sx) - 1, Math.round(sy) - 1, 3, 3);
     }
@@ -674,6 +713,7 @@ export function render(g, world, dpr) {
       g.fillStyle = gr; g.beginPath(); g.ellipse(u.x, u.y + 8, 30, 11, 0, 0, 7); g.fill();
     }
     drawHero(g, u.type, u.x - u.face * rc, u.y + 12 - u.drop * h * 0.5, u.face, u.moving ? u.bob * 2 : u.bob * 0.5, 1, hp, pose);
+    if (world.stats.reborn > 0 && u.drop <= 0) drawHalo(g, u.x, u.y - hp * 17, world.stats.reborn, t + u.x * 0.01, hp);
     if (rk >= 2 && u.drop <= 0) {
       g.font = `700 ${px * 4}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = rk >= 3 ? '#ffcf4a' : '#e8eef8';
       g.fillText('★'.repeat(rk), u.x, u.y - hp * 22);

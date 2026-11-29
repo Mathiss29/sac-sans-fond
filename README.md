@@ -40,6 +40,16 @@ L'Armurerie (branche Équipement de l'arbre, sous les chevaliers) ouvre l'onglet
 
 Icônes : planche ChatGPT de Mathis convertie dans `assets/sprites/icones/objets.png` (24 premières). Les 24 suivantes (planche 2) utilisent une icône proche en attendant (`ICON_FALLBACK` dans `src/gear.js`).
 
+## Renaissance
+
+Une fois l'Ombre du sac vaincue au Néant II, l'onglet **Renaissance** de l'Atelier permet de renaître (idée de Mycs sur Discord).
+
+- **Tout repart de zéro** (or, arbre, régions, équipement, cartes, familiers, boutique, collections), sauf l'Autel des âmes et les réglages.
+- **Plus dur à chaque fois** : PV des ennemis et des boss ×2, butin ×1,5, chance de rareté +10 % par renaissance.
+- **Âmes** : 10, +2 par niveau vaincu, +2 par chiffre du record d'une expédition. Elles s'échangent dans l'**Autel des âmes**, 10 bonus permanents (`SOUL_NODES` dans `src/rebirth.js`).
+- **Rareté astrale** : 6e rareté, seulement après une renaissance. Puissance ×10, effet unique du mythique en version renforcée, cadre étoilé et besace bleu nuit (la mythique repeinte par `astralize` dans `src/sprites.js`). Le premier boss vaincu après chaque renaissance en lâche une.
+- **Signes visuels** : une étoile tourne autour du sac par renaissance (une grande étoile vaut cinq), et les héros portent une auréole.
+
 ## Organisation du code
 
 | Fichier | Rôle |
@@ -52,6 +62,7 @@ Icônes : planche ChatGPT de Mathis convertie dans `assets/sprites/icones/objets
 | `src/gear.js` | Équipement : catalogue d'objets, raretés, tirage, affinage, bonus |
 | `src/company.js` | Onglet Compagnie (équiper, affiner, réserve, recyclage) et écran « Sers-toi ! » |
 | `src/save.js` | Sauvegarde locale versionnée |
+| `src/rebirth.js`, `src/rebirth-ui.js` | Renaissance : âmes, Autel des âmes, difficulté, onglet et cérémonie |
 
 ## Musique
 
