@@ -189,6 +189,11 @@ export function gearOf(save) {
     for (const it of g.inv) g.found[albumKey(it)] = 1;
     for (const k of HERO_ORDER) for (const s of SLOTS) if (g.eq[k][s.id]) g.found[albumKey(g.eq[k][s.id])] = 1;
   }
+  // anciennes sauvegardes : un légendaire déjà possédé compte comme « premier légendaire vu »
+  if (g.firstLeg === undefined) {
+    const all = [...g.inv, ...HERO_ORDER.flatMap(k => SLOTS.map(s => g.eq[k][s.id]))].filter(Boolean);
+    g.firstLeg = all.some(it => it.rarity >= 3); g.firstMyth = all.some(it => it.rarity >= 4);
+  }
   return g;
 }
 

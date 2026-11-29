@@ -7,7 +7,7 @@ import { useUlt, ultReady, createWorld, startExpedition, startLair, enterArena, 
 import { setHeroTints, setHeroSkins, setFxIntense, render, drawHero, drawBag, getMap, enemyIcon, enemyFrameIcon, enemyFrameCount, heroSheetsReady } from './render.js';
 import { HERO_SHEETS, TREE_ICONS, treeIcons, buildSprites as getSprites, SPR, portalSprite } from './sprites.js';
 import { NODES, NODE, BRANCHES, TREE_LABELS, CLASS_PAIRS } from './tree.js';
-import { gearOf, gearBonus, reserveSize, albumKey, rollItem } from './gear.js';
+import { gearOf, gearBonus, reserveSize, albumKey, rollItem, rarityWeights, RARITIES as GEAR_RARITIES } from './gear.js';
 import { curioOf, curioBonus, extraEvents, addCards, progressQuests, fillQuests, questText, REWARD_TEXT, dungeonZone, CARD_IDS } from './curio.js';
 import { initCurio, curioRefresh } from './curio-ui.js';
 import { initEpic, epicRefresh, recordRun, heroTints, applyVolumes, VERSION, JOURNAL, renderOptions } from './epic-ui.js';
@@ -201,7 +201,27 @@ function renderWorld() {
     btn.disabled = true;
     btn.textContent = '🔒 ' + (wmSel > 0 && !(winsOf(LEVELS[wmSel - 1].id) > 0) ? `Bats ${levelZone(wmSel - 1).boss.name} (${LEVELS[wmSel - 1].name})` : 'Achète « Portail des Enfers » dans l\'arbre');
   }
-  info.append(h, bl, foes, dl, btn);
+  info.append(h, bl, foes, dl);
+  // besaces : raretés possibles dans ce niveau (courbe de rareté), une fois l'Armurerie achetée
+  if (save.level.armory > 0) {
+    const mythOk = winsOf('clairiere') >= 2 || totalWins() >= 3;
+    const w = rarityWeights({ zone: lv.zone, hard: !!lv.hard, mythic: true });
+    const box = document.createElement('div'); box.className = 'wmRar';
+    const t = document.createElement('div'); t.className = 'k'; t.textContent = 'Butin des besaces';
+    const row2 = document.createElement('div'); row2.className = 'chips';
+    w.forEach((v, i) => {
+      if (v <= 0 || i === 0) return;   // la commune prend le reste : inutile de l'afficher
+      const c = document.createElement('span'); c.className = 'chip' + (i === 4 && !mythOk ? ' off' : ''); c.style.setProperty('--r', GEAR_RARITIES[i].color);
+      c.textContent = GEAR_RARITIES[i].name + ' ' + (v >= 10 ? Math.round(v) : String(Math.round(v * 10) / 10).replace('.', ',')) + ' %';
+      if (i === 4 && !mythOk) c.title = 'Après 2 victoires contre un boss';
+      row2.append(c);
+    });
+    box.append(t, row2);
+    const nx = lv.zone < 1 ? 'Épiques à partir du Marais brumeux' : lv.zone < 3 ? 'Légendaires à partir des Cimes gelées' : !lv.hard ? 'Mythiques dans les niveaux II' : '';
+    if (nx) { const n = document.createElement('div'); n.className = 'nx'; n.textContent = nx; box.append(n); }
+    info.append(box);
+  }
+  info.append(btn);
 }
 function randOpen() { const l = LEVELS.map((_, i) => i).filter(levelOpen); return l[Math.floor(Math.random() * l.length)] || 0; }
 function goDungeon() {
@@ -456,6 +476,9 @@ function storeItems(items) {
     it.isNew = true;
     const key = albumKey(it);
     if (!g.found[key]) { g.found[key] = 1; it.albumNew = true; g.albumNews = (g.albumNews || 0) + 1; }
+    // tout premier légendaire (ou mythique) de la partie : grande annonce sur l'écran « Sers-toi ! »
+    if (it.rarity >= 4 && !g.firstMyth) { g.firstMyth = g.firstLeg = true; it.firstMyth = true; }
+    else if (it.rarity >= 3 && !g.firstLeg) { g.firstLeg = true; it.firstLeg = true; }
     if (g.inv.length < reserveSize(save.level)) { g.inv.push(it); g.news++; } else { it.recycled = true; g.shards += [1, 3, 8, 20, 50][it.rarity]; }
     out.push(it);
   }
