@@ -56,6 +56,7 @@ const TIPS = [
   'Rien ne se perd dans le sac. Presque rien.',
   'Un sac de soie bien rempli ouvre le portail de l\'antre du boss.',
   'Portail scellé ? Regarde sous son nom : il dit ce qu\'il veut.',
+  'Les ovales en pointillés sont des zones de chasse : monstres plus solides, mais plus d\'or.',
 ];
 let tipTimer = 0, tipIdx = -1;
 function nextTip() {

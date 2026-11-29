@@ -249,7 +249,7 @@ function updateEvents(world, dt) {
   }
   // zones nommées : un bandeau la première fois que la vue y entre
   const cx = world.cam.x + world.w / 2, cy = world.cam.y + world.h / 2, ar = areaAt(world, cx, cy);
-  if (ar && !r.areasSeen[ar.name]) { r.areasSeen[ar.name] = true; world.events.push({ kind: 'banner', title: ar.name, sub: `Ennemis ×${String(ar.hp).replace('.', ',')} plus costauds · or ×${String(ar.gold).replace('.', ',')}` }); }
+  if (ar && !r.areasSeen[ar.name]) { r.areasSeen[ar.name] = true; world.events.push({ kind: 'banner', title: ar.name, sub: `Zone de chasse : monstres ×${String(ar.hp).replace('.', ',')} plus solides · or ×${String(ar.gold).replace('.', ',')}` }); world.events.push({ kind: 'eventIntro', ev: 'area' }); }
   if (r.lucky > 0) r.lucky -= dt;
   if (r.mirage > 0) r.mirage -= dt;
   if (r.mounds) {
@@ -467,7 +467,7 @@ function bossMechanics(world, dt) {
     } else if ((a.mechT -= dt * fast) <= 0) {
       a.mechT = 5;
       const u = world.heroes.filter(h => h.drop <= 0)[Math.floor(Math.random() * world.heroes.length)];
-      if (u) { const ex = u.x + (u.x - bo.x) * 0.6, ey = u.y + (u.y - bo.y) * 0.6; bo.dash = { tx: Math.max(60, Math.min(world.mapW - 60, ex)), ty: Math.max(60, Math.min(world.mapH - 60, ey)), warn: 1, hit: new Set(), x0: bo.x, y0: bo.y }; sfx(world, 'warn'); }
+      if (u) { const ex = u.x + (u.x - bo.x) * 0.6, ey = u.y + (u.y - bo.y) * 0.6; const tg = { x: ex, y: ey, r: bo.r }; keepInside(world, tg); bo.dash = { tx: tg.x, ty: tg.y, warn: 1, hit: new Set(), x0: bo.x, y0: bo.y }; sfx(world, 'warn'); }
     }
   }
   // attaques au sol (cercles de feu, de glace ou de spores) sur les héros
@@ -707,8 +707,8 @@ function maybePouch(world, e) {
   const s = world.stats, r = world.run, gc = world.gearCtx;
   if (!s.gearOn || !gc || !r) return;
   r.pouches = r.pouches || 0;
-  // besace en or : un feu follet doré sur quatre, une fois par expédition, épique ou mieux
-  if (e.gold && !r.goldPouch && Math.random() < 0.25) { r.goldPouch = true; dropPouch(world, e, rollItem(gc, 0, Math.random, 2), true); return; }
+  // besace en or : un feu follet doré sur quatre, une fois par expédition ; rare ou mieux, puis épique ou mieux dès la 4e région
+  if (e.gold && !r.goldPouch && Math.random() < 0.25) { r.goldPouch = true; dropPouch(world, e, rollItem(gc, 0, Math.random, (gc.zone || 0) >= 3 ? 2 : 1), true); return; }
   let ch = (e.boss ? 1 : e.event ? DROP.event : e.gold ? DROP.gold : DROP.chance) * (s.dropMult || 1);
   if (gc.first && !r.pouches && r.kills >= 20) ch = 1;   // première expédition armée : une besace garantie
   if (!e.boss && r.pouches >= DROP.perRun) return;
@@ -1029,7 +1029,25 @@ function updateEnemies(world, dt) {
       if (e.y < m) e.a = Math.PI / 2 + rnd(-0.8, 0.8); else if (e.y > h - m) e.a = -Math.PI / 2 + rnd(-0.8, 0.8);
     }
   }
+  for (const e of world.enemies) if (!e.dead && !e.rush) keepInside(world, e);
   world.enemies = world.enemies.filter(e => !e.dead);
+}
+
+// Personne ne sort du terrain : les coups (recul), les poussées de horde et les charges ne font plus
+// sortir les ennemis de la carte, ni du sol ovale de l'antre (les sbires des boss y restaient bloqués hors champ).
+export function keepInside(world, e) {
+  const m = (e.r || 12) + 6;
+  if (world.mode === 'arena') {
+    const cx = world.mapW / 2, cy = world.mapH * 0.52, rx = Math.max(40, world.mapW * 0.45 - m), ry = Math.max(40, world.mapH * 0.42 - m);
+    const dx = (e.x - cx) / rx, dy = (e.y - cy) / ry, d = dx * dx + dy * dy;
+    if (d <= 1) return;
+    const k = 1 / Math.sqrt(d);
+    e.x = cx + dx * k * rx; e.y = cy + dy * k * ry; e.kx = e.ky = 0;
+    if (!e.boss) e.a = Math.atan2(cy - e.y, cx - e.x) + rnd(-0.5, 0.5);
+    return;
+  }
+  if (e.x < m) { e.x = m; if (e.kx < 0) e.kx = 0; } else if (e.x > world.mapW - m) { e.x = world.mapW - m; if (e.kx > 0) e.kx = 0; }
+  if (e.y < m) { e.y = m; if (e.ky < 0) e.ky = 0; } else if (e.y > world.mapH - m) { e.y = world.mapH - m; if (e.ky > 0) e.ky = 0; }
 }
 
 // Créatures d'événement : le filon ne bouge pas, le gobelin fuit les héros, la mimique réveillée les poursuit et mord.

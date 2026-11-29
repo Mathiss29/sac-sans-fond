@@ -94,6 +94,11 @@ export function play(name, opt = {}) {
     }
     case 'buy': tone('square', 660, null, 0.06, 0.06); tone('square', 990, null, 0.09, 0.06, 0.06); break;
     case 'jingle': jingle(opt.id || ''); break;
+    case 'firstLegend': {   // premier légendaire : petite fanfare montante puis accord tenu
+      [0, 0.12, 0.24, 0.36].forEach((d, i) => tone('square', 523 * [1, 1.26, 1.5, 2][i], null, 0.14, 0.07, d));
+      [1.26, 1.5, 2].forEach(k => tone('triangle', 523 * k, null, 0.9, 0.08, 0.5));
+      tone('sine', 131, 98, 0.9, 0.18, 0.5); noise(0.5, 0.06, 'highpass', 4000, 9000); break;
+    }
   }
 }
 

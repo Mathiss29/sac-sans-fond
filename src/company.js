@@ -1,7 +1,7 @@
 // Onglet Compagnie : équipement des lignées, forge (affinage), réserve et recyclage ; écran « Sers-toi ! ».
 import { HEROES, HERO_ORDER } from './data.js';
 import { TREE_ICONS, treeIcons } from './sprites.js';
-import { TROPHY_RARITY, RARITIES, GEAR_ICONS, ICON_FALLBACK, WEAPONS, KINDS, CHARM_KINDS, SETS, MYTHS, setOf, setCount, mythText, albumKey, albumBonus, ALBUM_STEP, STAT_TEXT, SLOTS, reserveSize, rerollCost, rerollAlt, REFINE_MAX, CATALOG_SIZE, gearOf, itemName, itemIcon, itemText, itemEffects,
+import { TROPHY_RARITY, RARITIES, GEAR_ICONS, ICON_FALLBACK, WEAPONS, KINDS, CHARM_KINDS, SETS, MYTHS, setOf, setCount, mythText, albumKey, albumBonus, ALBUM_STEP, STAT_TEXT, SLOTS, reserveSize, rerollCost, rerollAlt, REFINE_MAX, CATALOG_SIZE, LUCK_MAX, LUCK_STEP, gearOf, itemName, itemIcon, itemText, itemEffects,
   isBetter, refineCost, refineChance, gearBonus, FORGE_TITLES, forgeTitles, forgeBest, forgeTitleText } from './gear.js';
 
 const $ = id => document.getElementById(id);
@@ -340,6 +340,15 @@ function renderReserve(g) {
   const sh = h('span', 'shards num'); sh.append(iconEl('shard', 'mIco'), ' ' + C.fmt(g.shards)); sh.title = 'Éclats : obtenus en recyclant, servent à l\'affinage';
   top.append(sh);
   col.append(top);
+  // compteur de chance : chaque besace sans épique rapproche la suivante
+  const luck = Math.min(LUCK_MAX, g.luck || 0);
+  if (luck > 0) {
+    const lk = h('div', 'cLuck'); lk.title = 'Chaque besace sans objet épique augmente la chance d\'en trouver un. Elle retombe à zéro quand un épique tombe.';
+    const bar = h('i', ''); bar.style.width = (100 * luck / LUCK_MAX) + '%';
+    const tr = h('span', 'tr'); tr.append(bar);
+    lk.append(h('span', 'k', 'Chance d\'épique'), tr, h('b', 'num', `+${String(luck * LUCK_STEP).replace('.', ',')} %`));
+    col.append(lk);
+  }
   // tri et filtres
   const bar = h('div', 'cFilters');
   const filters = [['all', 'Tout'], ...owned().map(k => [k, HEROES[k].plural]), ['charm', 'Charmes'], ['new', 'Nouveaux'], ['locked', '🔒']];
@@ -503,11 +512,20 @@ function renderAlbum() {
 export function showLoot(items, done) {
   const g = gearOf(C.save);
   const ov = h('div', 'lootScreen'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Objets trouvés');
+  const first = items.find(it => it.firstLeg || it.firstMyth);
+  if (first) {   // annonce du tout premier légendaire (ou mythique)
+    ov.classList.add('first');
+    const myth = !!first.firstMyth, ban = h('div', 'lootFirst' + (myth ? ' myth' : ''));
+    ban.append(h('div', 'k', myth ? 'Premier mythique !' : 'Premier légendaire !'),
+      h('div', 's', myth ? 'Le vieux mage : « Même moi, je n\'en ai vu qu\'un. Garde-le précieusement. »' : 'Le vieux mage : « Ah ! Ça, c\'est un objet de légende. Le sac commence à te respecter. »'));
+    ov.append(ban);
+    setTimeout(() => C.play('firstLegend'), 150);
+  }
   ov.append(h('h2', 'lootTitle', 'Sers-toi !'));
   const row = h('div', 'lootRow');
   items.forEach((it, i) => {
     const r = RARITIES[it.rarity];
-    const card = h('div', 'lootCard r' + it.rarity + (it.rarity >= 4 ? ' r3' : '')); card.style.setProperty('--r', r.color); card.style.animationDelay = (0.25 + i * 0.28) + 's';
+    const card = h('div', 'lootCard r' + it.rarity + (it.rarity >= 4 ? ' r3' : '') + (it === first ? ' firstOne' : '')); card.style.setProperty('--r', r.color); card.style.animationDelay = (0.25 + i * 0.28) + 's';
     card.append(h('div', 'rar', r.name + (it.rarity >= 2 ? ' !' : '')));
     const fr = h('div', 'fr'); fr.append(iconEl(itemIcon(it))); rarFx(fr, it.rarity); card.append(fr);
     card.append(h('div', 'nm', itemName(it)));
@@ -517,7 +535,7 @@ export function showLoot(items, done) {
     if (it.myth) card.append(h('div', 'myth', mythText(it)));
     if (it.albumNew) card.append(h('div', 'album', '+1 dans l\'album'));
     row.append(card);
-    setTimeout(() => { C.play(it.rarity >= 2 ? 'tier' : 'gold'); }, (0.25 + i * 0.28) * 1000);
+    if (it !== first) setTimeout(() => { C.play(it.rarity >= 2 ? 'tier' : 'gold'); }, (0.25 + i * 0.28) * 1000);
   });
   ov.append(row);
   const ok = h('button', 'btn lootOk', 'Ranger dans la réserve'); ok.type = 'button';
