@@ -3,7 +3,7 @@
 import { ZONES, ENEMIES } from './data.js';
 import { enemyFrameIcon, enemyFrameCount, enemyIcon } from './render.js';
 import { CARDS, CARD_IDS, CARD_RARITIES, STAR_MAX, STAR_COPIES, cardText, cardSlots, cardsOf, cardRegion, cardBg, cardSrcName, cardLook,
-  cardsOfSave, toNextStar, toggleCard, starCap } from './cards.js';
+  cardsOfSave, toNextStar, toggleCard, starCap, CARD_ART } from './cards.js';
 
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
@@ -14,8 +14,14 @@ function bgImage(name) {
   return BG[name];
 }
 const ART_W = 88, ART_H = 96;
-function drawArt(cv, id, frame = 0, dark = false) {
+function drawArt(cv, id, frame = 0, dark = false, plain = false) {
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  if (CARD_ART.has(id) && !plain) {   // illustration peinte : l'image entière, assombrie si la carte est inconnue
+    const im = bgImage('art/' + id);
+    const paint = () => { if (!im.naturalWidth) return; g.drawImage(im, 0, 0, ART_W, ART_H); if (dark) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(10,12,8,.92)'; g.fillRect(0, 0, ART_W, ART_H); g.globalCompositeOperation = 'source-over'; } };
+    if (im.complete) paint(); else im.addEventListener('load', paint, { once: true });
+    return;
+  }
   const bg = bgImage(cardBg(id));
   const paint = () => {
     g.clearRect(0, 0, ART_W, ART_H);
@@ -43,7 +49,7 @@ export function cardEl(id, opts = {}) {
   const face = h('div', 'tcFace');
   if (size !== 'slot') face.append(h('div', 'tcRar', opts.unknown ? '???' : R.name));
   const art = h('div', 'tcArt'), cv = h('canvas'); cv.width = ART_W; cv.height = ART_H;
-  drawArt(cv, id, 0, !!opts.unknown);
+  drawArt(cv, id, 0, !!opts.unknown, !!opts.plain);
   art.append(cv);
   if (!opts.unknown && C.rarity >= 2) art.append(h('div', 'tcShine'));
   if (!opts.unknown && C.rarity >= 3) art.append(h('div', 'tcHolo'));
@@ -59,9 +65,9 @@ export function cardEl(id, opts = {}) {
   if (opts.isNew) face.append(h('div', 'tcNew', 'Nouveau'));
   d.append(face);
   if (C.rarity >= 4 && !opts.unknown) d.append(h('div', 'tcAura'));
-  if (size === 'big' && !opts.unknown) {   // la créature bouge sur la grande carte
+  if (size === 'big' && !opts.unknown && (opts.plain || !CARD_ART.has(id))) {   // la créature bouge sur la grande carte
     let k = 0; const n = enemyFrameCount(cardLook(id));
-    if (n > 1) { const t = setInterval(() => { if (!cv.isConnected) return clearInterval(t); k = (k + 1) % Math.min(n, 4); drawArt(cv, id, k); }, 220); }
+    if (n > 1) { const t = setInterval(() => { if (!cv.isConnected) return clearInterval(t); k = (k + 1) % Math.min(n, 4); drawArt(cv, id, k, false, !!opts.plain); }, 220); }
   }
   // inclinaison au survol (grande carte)
   if (size === 'big') {

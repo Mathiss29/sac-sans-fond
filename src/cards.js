@@ -99,6 +99,8 @@ for (const [id, src, rarity, fx, base, step, name, text] of LIST) {
   CARDS[id] = { id, src, rarity, fx, base, step, name, text, boss, zone: boss ? src.slice(5) : null };
 }
 export const CARD_IDS = Object.keys(CARDS);
+// cartes qui ont leur propre illustration peinte (assets/sprites/cartes/art/<id>.png)
+export const CARD_ART = new Set(['troll']);
 export const BOSS_CARDS = CARD_IDS.filter(id => CARDS[id].boss);
 // cartes que lâche une créature (ou un boss : 'boss:<région>')
 export const cardsOf = src => CARD_IDS.filter(id => CARDS[id].src === src);
