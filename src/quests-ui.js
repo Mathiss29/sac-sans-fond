@@ -2,14 +2,14 @@
 import { showView, gearIconCanvas, gearSheetReady } from './company.js';
 import { questsOf, questSlots, questText, questWhere, rewardText, accept, abandon, DUNGEON_LOOT } from './quests.js';
 import { shardIco } from './shop-ui.js';
-import { shopArt } from './shop-art.js';
+import { shopArt, shopIcon, ICON, shopSheetReady, merchantReady, merchantSheet } from './shop-art.js';
 
 const $ = id => document.getElementById(id);
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 let C = null, tab = null, sel = null;
 const L = id => (C.save.level[id] || 0);
 const KIND_ICON = { tier: 'satchel', coins: 'purse', events: 'seal', boss: 'skull', portal: 'moon', elite: 'sword', golds: 'coin' };
-const REW_ART = { card: 'card', key: 'key' };
+const REW_ART = { card: 'card', key: 'key' }, REW_CELL = { card: ICON.cards, key: ICON.key };
 
 export function initQuests(ctx) {
   C = ctx;
@@ -20,7 +20,7 @@ export function initQuests(ctx) {
   const after = document.getElementById('tabShop') || document.getElementById('tabCurio');
   if (after) after.after(tab); else document.querySelector('#atelier .tabs').append(tab);
   tab.onclick = () => { showView('quests'); questsOf(C.save).news = 0; C.write(); render(); questsRefresh(); };
-  gearSheetReady.then(() => { if (!box.hidden) render(); });
+  Promise.all([gearSheetReady, shopSheetReady, merchantReady]).then(() => { if (!box.hidden) render(); });
   questsRefresh();
 }
 export function questsRefresh() {
@@ -47,7 +47,7 @@ function rewards(q) {
     if (r.t === 'shards') sp.append(shardIco());
     else {
       const cv = h('canvas', 'mIco'); cv.width = cv.height = 64; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
-      const s = REW_ART[r.t] ? shopArt(REW_ART[r.t]) : gearIconCanvas('satchel');
+      const s = (REW_CELL[r.t] !== undefined && shopIcon(REW_CELL[r.t])) || (REW_ART[r.t] ? shopArt(REW_ART[r.t]) : gearIconCanvas('satchel'));
       if (s) g.drawImage(s, 0, 0, 64, 64);
       sp.append(cv);
     }
@@ -124,7 +124,9 @@ function render() {
     pane.append(foot);
   } else pane.append(h('p', 'qHint', 'Le crapaud n\'a pas de quête pour toi.'));
   const fr = h('div', 'qFrog');
-  const fc = h('canvas'); fc.width = fc.height = 22; fc.getContext('2d').drawImage(C.enemyIcon('frog'), 0, 0); fc.style.width = fc.style.height = '44px';
+  const M = merchantSheet(), fc = h('canvas');
+  if (M) { const fw = Math.floor(M.width / 12); fc.width = fw; fc.height = M.height; fc.getContext('2d').drawImage(M, (Q.keys > 0 ? 8 : 4) * fw, 0, fw, M.height, 0, 0, fw, M.height); fc.style.width = fw * 1.5 + 'px'; fc.style.height = M.height * 1.5 + 'px'; }
+  else { fc.width = fc.height = 22; fc.getContext('2d').drawImage(C.enemyIcon('frog'), 0, 0); fc.style.width = fc.style.height = '44px'; }
   fr.append(fc, h('span', '', Q.keys > 0 && L('dungeon') ? `« Tu as ${Q.keys} clé${Q.keys > 1 ? 's' : ''} de donjon, croâ. Le gardien t'attend. »` : on ? '« Reviens me voir quand c\'est fait, croâ. »' : '« Prends celle qui te plaît, croâ. Je garde les autres au chaud. »'));
   pane.append(fr);
   pane.append(h('div', 'qStats', `Quêtes accomplies : ${Q.done} · donjons pillés : ${Q.dungeons}`));

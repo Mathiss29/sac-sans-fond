@@ -6,18 +6,18 @@ import { HERO_ORDER } from './data.js';
 // type : 'potion' ou 'appat' (un de chaque actif par expédition, deux avec la Ceinture d'alchimiste).
 // all : bonus pour chaque lignée ; st : bonus global ; bait : famille d'ennemis attirée ; k : prix (part du record).
 export const ITEMS = {
-  fury: { type: 'potion', name: 'Potion de rage', text: 'Dégâts +50 %', all: ['dmg', 50], k: 0.35, color: '#e8743b' },
-  haste: { type: 'potion', name: 'Potion de vivacité', text: 'Vitesse d\'attaque +25 %', all: ['rate', 25], k: 0.35, color: '#7fd0ff' },
-  gold: { type: 'potion', name: 'Élixir doré', text: 'Butin +40 %', st: ['gold', 40], k: 0.4, color: '#ffd246' },
-  time: { type: 'potion', name: 'Élixir du sablier', text: '+15 s d\'expédition', st: ['time', 15], k: 0.3, color: '#e7d3a1' },
-  slayer: { type: 'potion', name: 'Huile du tueur', text: 'Dégâts aux boss +60 %', all: ['boss', 60], k: 0.3, color: '#ff5e4d' },
-  oil: { type: 'potion', name: 'Gant huilé', text: 'Gant +30 %', st: ['glove', 30], k: 0.2, color: '#9bf06b' },
-  luck: { type: 'potion', name: 'Philtre du trèfle', text: 'Besaces +50 %', st: ['drop', 50], k: 0.3, color: '#5fe0a0' },
-  lure: { type: 'appat', name: 'Lanterne à follets', text: 'Feux follets dorés ×2', st: ['goldWisp', 100], k: 0.25, icon: 'lantern' },
-  bell: { type: 'appat', name: 'Cloche des surprises', text: 'Un événement de plus', events: 1, k: 0.3, icon: 'bell' },
-  royal: { type: 'appat', name: 'Appât royal', text: 'Rois des élémentaires ×3', bait: 'king', k: 0.35, icon: 'crown', need: 'king' },
-  puff: { type: 'appat', name: 'Miel gonflant', text: 'Boursouflés ×3', bait: 'puffer', k: 0.3, icon: 'honey', need: 'puffer' },
-  carrot: { type: 'appat', name: 'Carotte dorée', text: 'Un lapin d\'or est sûr de passer', mvp: true, k: 0.45, icon: 'carrot', need: 'mvp' },
+  fury: { cell: 0, type: 'potion', name: 'Potion de rage', text: 'Dégâts +50 %', all: ['dmg', 50], k: 0.35, color: '#e8743b' },
+  haste: { cell: 1, type: 'potion', name: 'Potion de vivacité', text: 'Vitesse d\'attaque +25 %', all: ['rate', 25], k: 0.35, color: '#7fd0ff' },
+  gold: { cell: 2, type: 'potion', name: 'Élixir doré', text: 'Butin +40 %', st: ['gold', 40], k: 0.4, color: '#ffd246' },
+  time: { cell: 3, type: 'potion', name: 'Élixir du sablier', text: '+15 s d\'expédition', st: ['time', 15], k: 0.3, color: '#e7d3a1' },
+  slayer: { cell: 4, type: 'potion', name: 'Huile du tueur', text: 'Dégâts aux boss +60 %', all: ['boss', 60], k: 0.3, color: '#ff5e4d' },
+  oil: { cell: 5, type: 'potion', name: 'Gant huilé', text: 'Gant +30 %', st: ['glove', 30], k: 0.2, color: '#9bf06b' },
+  luck: { cell: 6, type: 'potion', name: 'Philtre du trèfle', text: 'Besaces +50 %', st: ['drop', 50], k: 0.3, color: '#5fe0a0' },
+  lure: { cell: 7, type: 'appat', name: 'Lanterne à follets', text: 'Feux follets dorés ×2', st: ['goldWisp', 100], k: 0.25, icon: 'lantern' },
+  bell: { cell: 8, type: 'appat', name: 'Cloche des surprises', text: 'Un événement de plus', events: 1, k: 0.3, icon: 'bell' },
+  royal: { cell: 9, type: 'appat', name: 'Appât royal', text: 'Rois des élémentaires ×3', bait: 'king', k: 0.35, icon: 'crown', need: 'king' },
+  puff: { cell: 10, type: 'appat', name: 'Miel gonflant', text: 'Boursouflés ×3', bait: 'puffer', k: 0.3, icon: 'honey', need: 'puffer' },
+  carrot: { cell: 11, type: 'appat', name: 'Carotte dorée', text: 'Un lapin d\'or est sûr de passer', mvp: true, k: 0.45, icon: 'carrot', need: 'mvp' },
 };
 export const TYPE_NAME = { potion: 'Potion', appat: 'Appât' };
 export const itemPrice = (save, id) => Math.max(40, Math.round((save.best || 0) * ITEMS[id].k / 10) * 10);

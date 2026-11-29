@@ -3,11 +3,14 @@ import { showView, gearIconCanvas, gearSheetReady } from './company.js';
 import { gearOf } from './gear.js';
 import { ITEMS, TYPE_NAME, itemPrice, RELICS, RELIC_IDS, RELIC_MAX, relicSlots, relicText, relicPrice, shopOf, activeSlots,
   rerollPrice, shopStock, reroll, buy, drawRelic } from './shop.js';
-import { shopArt } from './shop-art.js';
+import { shopArt, shopIcon, shopSheetReady, merchantReady, merchantSheet } from './shop-art.js';
 
 const $ = id => document.getElementById(id);
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 let C = null, tab = null, say = '', frogT = null, lastDraw = null;
+// humeur du marchand : 0 repos, 1 parle, 2 content (jusqu'à moodUntil)
+let mood = 0, moodUntil = 0;
+const setMood = (m, ms = 2200) => { mood = m; moodUntil = performance.now() + ms; };
 const L = id => (C.save.level[id] || 0);
 
 const IDLE = ['Croâ ! Tout est frais de ce matin.', 'Ça ne dure qu\'une expédition, croâ.', 'Une potion, un appât, et en route !',
@@ -23,9 +26,9 @@ export function initShop(ctx) {
   if (after) after.after(tab); else document.querySelector('#atelier .tabs').append(tab);
   tab.onclick = () => {
     showView('shop'); shopOf(C.save).news = 0; C.write();
-    say = IDLE[Math.floor(Math.random() * IDLE.length)]; render(); shopRefresh();
+    say = IDLE[Math.floor(Math.random() * IDLE.length)]; setMood(1); render(); shopRefresh();
   };
-  gearSheetReady.then(() => { if (!box.hidden) render(); });
+  Promise.all([gearSheetReady, shopSheetReady, merchantReady]).then(() => { if (!box.hidden) render(); });
   shopRefresh();
 }
 export function shopRefresh() {
@@ -40,8 +43,10 @@ export function shopRefresh() {
 }
 
 function art(id, n = 64) {
-  const it = ITEMS[id], src = shopArt(it.type === 'potion' ? 'flask' : it.icon, it.color), cv = h('canvas');
-  cv.width = cv.height = 16; cv.getContext('2d').drawImage(src, 0, 0);
+  const it = ITEMS[id], cv = h('canvas'), g = cv.getContext('2d');
+  cv.width = cv.height = 48; g.imageSmoothingEnabled = false;
+  const big = shopIcon(it.cell);
+  if (big) g.drawImage(big, 0, 0); else g.drawImage(shopArt(it.type === 'potion' ? 'flask' : it.icon, it.color), 0, 0, 48, 48);
   cv.style.width = cv.style.height = n + 'px';
   return cv;
 }
@@ -57,9 +62,18 @@ export function shardIco() {
 }
 function frog() {
   const box = h('div', 'shFrog');
-  const cv = h('canvas'); cv.width = cv.height = 96;
+  const M = merchantSheet(), cv = h('canvas');
+  const fw = M ? Math.floor(M.width / 12) : 96, fh = M ? M.height : 96;
+  cv.width = fw; cv.height = fh; cv.className = 'shToad';
+  if (M) cv.style.width = fw * 3 + 'px', cv.style.height = fh * 3 + 'px';
   let k = 0;
-  const drawF = () => { const g = cv.getContext('2d'); g.clearRect(0, 0, 96, 96); g.imageSmoothingEnabled = false; g.drawImage(C.enemyFrame('frog', k++, 96), 0, 0); };
+  const drawF = () => {
+    const g = cv.getContext('2d'); g.clearRect(0, 0, fw, fh); g.imageSmoothingEnabled = false;
+    if (!M) { g.drawImage(C.enemyFrame('frog', k++, 96), 0, 0); return; }
+    if (performance.now() > moodUntil) mood = 0;
+    const f = mood * 4 + (mood ? k : Math.floor(k / 2)) % 4; k++;   // repos plus lent
+    g.drawImage(M, f * fw, 0, fw, fh, 0, 0, fw, fh);
+  };
   drawF(); clearInterval(frogT); frogT = setInterval(() => { if ($('shop').hidden) return; drawF(); }, 260);
   box.append(h('div', 'shSay', say), cv, h('div', 'shPlate', 'Le vieux crapaud'));
   return box;
@@ -84,7 +98,7 @@ function render() {
     b.disabled = sold || s.coins < price;
     b.onclick = () => {
       if (s.coins < price) return;
-      s.coins -= price; buy(s, id); C.play('buy');
+      s.coins -= price; buy(s, id); C.play('buy'); setMood(2);
       say = it.type === 'potion' ? 'Bois-la juste avant de partir, croâ !' : 'Ils ne vont pas résister à ça, croâ !';
       change();
     };
@@ -117,7 +131,7 @@ function render() {
   if (rp) rc.append(shardIco(), ' ' + rp); else rc.append('gratuit');
   rb.append(rc);
   rb.disabled = g.shards < rp;
-  rb.onclick = () => { if (reroll(s, fam, { get: () => g.shards, add: v => { g.shards += v; } })) { C.play('click'); say = 'Je fouille l\'arrière-boutique… voilà !'; change(); } };
+  rb.onclick = () => { if (reroll(s, fam, { get: () => g.shards, add: v => { g.shards += v; } })) { C.play('click'); setMood(1); say = 'Je fouille l\'arrière-boutique… voilà !'; change(); } };
   rr.append(rb, h('span', 'shHint', '1 relance gratuite à chaque expédition'));
   foot.append(rr);
   box.append(foot);
@@ -163,7 +177,7 @@ function render() {
     db.onclick = () => {
       if (g.shards < price) return;
       g.shards -= price; lastDraw = drawRelic(s);
-      if (lastDraw) { C.play(lastDraw.isNew ? 'gold' : 'buy'); say = lastDraw.isNew ? `${RELICS[lastDraw.id].name} ! Une belle pièce, croâ.` : `Encore ${RELICS[lastDraw.id].name} : elle passe au niveau ${lastDraw.lv}.`; }
+      if (lastDraw) { C.play(lastDraw.isNew ? 'gold' : 'buy'); setMood(lastDraw.isNew ? 2 : 1); say = lastDraw.isNew ? `${RELICS[lastDraw.id].name} ! Une belle pièce, croâ.` : `Encore ${RELICS[lastDraw.id].name} : elle passe au niveau ${lastDraw.lv}.`; }
       change();
     };
     const rf = h('div', 'shRelFoot'); rf.append(db, h('span', 'shHint', left ? 'Un doublon fait monter la relique (3 niveaux).' : 'Toutes les reliques sont au maximum !'));

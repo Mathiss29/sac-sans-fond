@@ -556,7 +556,7 @@ function focusCheapest() {
 // Son : coupé ou non, mémorisé dans la sauvegarde.
 function refreshMute() {
   setMuted(!!save.muted);
-  document.querySelectorAll('.mute').forEach(b => { b.textContent = save.muted ? '🔇' : '🔊'; b.setAttribute('aria-label', save.muted ? 'Remettre le son' : 'Couper le son'); });
+  document.querySelectorAll('.mute').forEach(b => { b.querySelector('.ui-ico')?.style.setProperty('--i', save.muted ? 17 : 16); b.setAttribute('aria-label', save.muted ? 'Remettre le son' : 'Couper le son'); });
 }
 document.querySelectorAll('.mute').forEach(b => b.addEventListener('click', () => { unlockAudio(); save.muted = !save.muted; writeSave(save); refreshMute(); }));
 window.addEventListener('pointerdown', () => { unlockAudio(); unlockMusic(); });
@@ -854,7 +854,7 @@ function renderTree() {
   $('zoneName').textContent = z.levelName;
   $('zoneBoss').textContent = (open ? '♛ ' : '🔒 ') + z.boss.lair;
   document.querySelector('#lairBtn').style.setProperty('--zc', z.boss.color || '#ff9a46');
-  $('runsChip').textContent = `Expéditions : ${save.expeditions}`;
+  $('runsTxt').textContent = String(save.expeditions); $('runsChip').title = `Expéditions : ${save.expeditions}`;
   const need = TIERS[ARENA.unlockTier], rec = Math.min(zoneRecord(), ARENA.unlockTier);
   const demonWait = z.demon && !L('demonLord');
   lb.title = open ? `Affronter ${z.boss.name} directement` : !demonWait && !L('tierSoie') ? 'Achète « Soie enchantée » (branche du sac) dans l\'arbre, puis remplis le sac jusqu\'à ce palier pendant une expédition ici' : demonWait ? 'Achète « Seigneur des Enfers » dans l\'arbre pour ouvrir son antre' : `Remplis le sac jusqu'au palier « ${need.name} » pendant une expédition ici : le portail s'ouvre aussitôt`;

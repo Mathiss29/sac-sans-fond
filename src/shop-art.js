@@ -155,3 +155,32 @@ export function shopArt(kind, color = '#e8743b') {
   m.forEach((row, y) => [...row].forEach((ch, x) => { if (P[ch]) { g.fillStyle = P[ch]; g.fillRect(x, y, 1, 1); } }));
   return (cache[key] = cv);
 }
+
+// ---------- Planche ChatGPT convertie (tools/assembler-boutique.py) ----------
+// cases de 48 px : 0-11 articles de la boutique, 12-23 icônes d'interface
+export const ICON = { menu: 12, map: 13, runs: 14, bug: 15, soundOn: 16, soundOff: 17, go: 18, quests: 19, shop: 20, cards: 21, skills: 22, key: 23 };
+let sheet = null;
+export const shopSheetReady = new Promise(ok => {
+  const im = new Image();
+  im.onload = () => { sheet = im; ok(im); };
+  im.onerror = () => ok(null);
+  im.src = 'assets/sprites/icones/boutique.png';
+});
+const cells = {};
+// Canvas 48×48 de la case i (null tant que la planche n'est pas chargée)
+export function shopIcon(i) {
+  if (!sheet) return null;
+  if (cells[i]) return cells[i];
+  const c = document.createElement('canvas'); c.width = c.height = 48;
+  c.getContext('2d').drawImage(sheet, i * 48, 0, 48, 48, 0, 0, 48, 48);
+  return (cells[i] = c);
+}
+// Marchand : bande de 12 images (repos ×4, parle ×4, content ×4)
+let merchant = null;
+export const merchantReady = new Promise(ok => {
+  const im = new Image();
+  im.onload = () => { merchant = im; ok(im); };
+  im.onerror = () => ok(null);
+  im.src = 'assets/sprites/monstres/marchand.png';
+});
+export const merchantSheet = () => merchant;

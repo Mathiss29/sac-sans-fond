@@ -1118,13 +1118,14 @@ body span.nDown { color: #ff7a6a; }
 .shStall { grid-column: 1 / -1; display: flex; align-items: flex-end; gap: 18px; padding: 18px 4px 0; }
 .shFrog { position: relative; flex: 0 0 auto; width: 190px; display: flex; flex-direction: column; align-items: center; }
 .shFrog canvas { width: 144px; height: 144px; }
+.shFrog canvas.shToad { margin-top: -6px; }
 .shSay { position: relative; align-self: stretch; background: #eef0d8; color: #2a2418; font: 400 13px var(--body); padding: 8px 10px; border: 2px solid #0e130b; border-radius: 3px; margin-bottom: 6px; min-height: 2.6em; }
 .shSay::after { content: ''; position: absolute; left: 50%; bottom: -10px; border: 6px solid transparent; border-top: 6px solid #eef0d8; }
 .shPlate { font: 400 12px var(--ui); letter-spacing: .06em; text-transform: uppercase; color: #3a1d00; background: linear-gradient(#e7c27a, #b8862a); padding: 3px 10px; border: 2px solid #0e130b; border-radius: 2px; margin-top: -8px; position: relative; }
 .shShelf { flex: 1; min-width: 0; }
 .shItems { display: flex; gap: 12px; flex-wrap: wrap; padding: 0 10px; }
 .shPlank { height: 18px; margin-top: -2px; background: linear-gradient(#a8703c 0 5px, #7a4a22 5px 13px, #4a2a12 13px); border: 2px solid #0e130b; border-radius: 2px; box-shadow: 0 6px 0 rgba(0,0,0,.35); }
-.shItem { --tc: #e8743b; width: 150px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 8px 10px; background: #2a3322; border: 2px solid #0e130b; box-shadow: inset 0 0 0 2px #3c4830; border-radius: 3px; text-align: center; }
+.shItem { --tc: #e8743b; width: 156px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 8px 10px; background: #2a3322; border: 2px solid #0e130b; box-shadow: inset 0 0 0 2px #3c4830; border-radius: 3px; text-align: center; }
 .shItem.appat { --tc: #5fb8ff; }
 .shItem.sold { opacity: .55; }
 .shType { align-self: stretch; margin: 0 -8px 2px; font: 400 11px var(--ui); letter-spacing: .1em; text-transform: uppercase; color: #1a1410; background: var(--tc); padding: 3px 0; }
@@ -1206,3 +1207,13 @@ body span.nDown { color: #ff7a6a; }
 .qStats { font: 400 12px var(--body); color: #8a9470; border-top: 1px solid #3c4830; padding-top: 6px; }
 @media (max-width: 900px) { #quests { grid-template-columns: 1fr; } }
 .qFrog { display: flex; gap: 10px; align-items: center; font: 400 13px var(--body); color: #e7d3a1; }
+
+/* ---------- Icônes d'interface (planche assets/sprites/icones/boutique.png, cases de 48 px, interface à partir de 12) ---------- */
+.ui-ico { --s: 22px; display: inline-block; flex: 0 0 auto; width: var(--s); height: var(--s); margin-right: 6px; vertical-align: -5px;
+  background: url('assets/sprites/icones/boutique.png') no-repeat; background-size: calc(var(--s) * 24) var(--s); background-position: calc(var(--i) * var(--s) * -1) 0; }
+.ui-ico.big { --s: 32px; vertical-align: -8px; margin-right: 10px; }
+.mute .ui-ico { --s: 24px; margin: 0; vertical-align: middle; }
+.topRight .ghost:has(.ui-ico), .topRight .chip:has(.ui-ico) { display: inline-flex; align-items: center; white-space: nowrap; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#bugBtn .ui-ico, #runsChip .ui-ico { margin-right: 4px; }
+#bugBtn .ui-ico { margin-right: 0; }

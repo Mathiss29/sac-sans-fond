@@ -38,8 +38,8 @@ export function bugReport() {
 
 // Bouton qui copie le rapport et l'indique sur lui-même.
 export function copyReport(btn) {
-  const txt = bugReport(), label = btn.textContent;
-  const done = m => { btn.textContent = m; setTimeout(() => { btn.textContent = label; }, 2200); };
+  const txt = bugReport(), label = btn.innerHTML;
+  const done = m => { btn.textContent = m; setTimeout(() => { btn.innerHTML = label; }, 2200); };
   try { navigator.clipboard.writeText(txt).then(() => done('Copié !'), () => { prompt('Copie ce rapport :', txt); }); }
   catch (e) { prompt('Copie ce rapport :', txt); }
 }
