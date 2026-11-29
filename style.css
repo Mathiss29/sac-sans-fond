@@ -1058,3 +1058,7 @@ button[disabled] { cursor: var(--cur) !important; }
 .jkTrack .jkIcon { grid-row: 1 / 3; align-self: center; font-size: 18px; color: #e6c875; text-align: center; }
 .jkTrack b { font-weight: 400; color: #e7d3a1; }
 .jkTrack .jkWhere { font-size: 12px; color: var(--v3-dim, #9a9a80); }
+
+/* Nombres lisibles (src/numbers.js) : bonus en vert, malus en rouge */
+body span.nUp { color: #8fe07a; }
+body span.nDown { color: #ff7a6a; }

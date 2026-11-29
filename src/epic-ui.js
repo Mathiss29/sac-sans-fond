@@ -2,6 +2,7 @@
 import { ENEMIES, ZONES, LEVELS, HEROES, ALL_HEROES, COSTUMES, TIERS, MASTERY, CLASS_ULTS, CLASS_ULT_GOAL } from './data.js';
 import { SPR } from './sprites.js';
 import { setFxIntense } from './render.js';
+import { setBigText } from './numbers.js';
 import { NODES } from './tree.js';
 import { showView } from './company.js';
 import { setVolumes, TRACK_TITLES, hasTrack, setJuke, jukeTrack } from './audio.js';
@@ -239,6 +240,9 @@ function renderOpts(body) {
   { const row = h('label', 'epVol epFx'), cb = h('input'); cb.type = 'checkbox'; cb.checked = !!s.fxIntense;
     cb.onchange = () => { s.fxIntense = cb.checked; setFxIntense(cb.checked); C.write(); };
     row.append(h('span', '', 'Effets intenses'), cb, h('span', 'cuHint', 'ondes, coups et éclairs plus grands')); body.append(row); }
+  { const row = h('label', 'epVol epFx'), cb = h('input'); cb.type = 'checkbox'; cb.checked = !!s.bigText;
+    cb.onchange = () => { s.bigText = cb.checked; setBigText(cb.checked); C.write(); };
+    row.append(h('span', '', 'Gros textes'), cb, h('span', 'cuHint', 'fiches, infobulles et petits textes 20 % plus grands')); body.append(row); }
   body.append(h('h3', '', 'Sauvegarde'));
   body.append(h('p', 'cuHint', 'Copie ce texte pour garder ta partie ou la reprendre sur un autre appareil. Colle un texte de sauvegarde puis « Importer » pour la charger.'));
   const ta = h('textarea', 'epSave'); ta.rows = 4; ta.spellcheck = false;

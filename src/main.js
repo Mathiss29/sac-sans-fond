@@ -15,6 +15,7 @@ import { initTitle, titleOpen, titleTrack, trackLoading } from './title.js';
 import { initBugReport, copyReport } from './bugreport.js';
 import { applyPets, petsOf, petsAfterRun, petSprite } from './pets.js';
 import { initPets, petsRefresh } from './pets-ui.js';
+import { rollTo, initTint, setBigText } from './numbers.js';
 import { initCompany, gearIconCanvas, showLoot, companyRefresh, gearSheetReady } from './company.js';
 let iconSheet = null;
 treeIcons.then(im => { iconSheet = im; if (im) renderTree(); });
@@ -56,6 +57,8 @@ const totalWins = () => Object.values(save.bosses || {}).reduce((t, v) => t + (v
 world.zone = curZone();
 world.stats = stats;
 setFxIntense(save.fxIntense);
+setBigText(save.bigText);
+initTint();
 
 function resize() {
   const r = app.getBoundingClientRect();
@@ -585,7 +588,7 @@ function hud() {
   if (hudPrev.bag !== null && r.bag - hudPrev.bag >= 1) bump('bagBox', r.bag - hudPrev.bag);
   if (hudPrev.wallet === null || save.coins - hudPrev.wallet >= 1) hudPrev.wallet = save.coins;
   if (hudPrev.bag === null || r.bag - hudPrev.bag >= 1 || r.bag < hudPrev.bag) hudPrev.bag = r.bag;
-  $('wallet').textContent = fmt(save.coins);
+  rollTo($('wallet'), Math.floor(save.coins), fmt);
   const ar = world.mode === 'arena' && r.arena;
   const tier = world.phase === 'tear' ? r.tier : tierOf(r.bag, stats);
   const [lo, hi] = tierRange(tier, stats);
@@ -606,8 +609,9 @@ function hud() {
   $('zoneTxt').textContent = ar ? (ar.won ? 'Butin !' : world.zone.boss.lair) : world.phase === 'tear' ? 'Déchirure !' : `Expédition ${save.expeditions + 1} · ${world.zone.stage || world.zone.name}`;
   // « +N dans le sac » : ce que l'expédition a déjà rapporté
   const gain = ar ? r.lair.got : world.phase === 'tear' ? r.tearGot : r.bag;
-  const gtxt = '+' + fmt(gain) + (ar ? ' de butin' : world.phase === 'tear' ? ' raflées' : ' dans le sac');
-  if ($('runGain').textContent !== gtxt) { $('runGain').textContent = gtxt; $('runGain').classList.remove('pop'); void $('runGain').offsetWidth; $('runGain').classList.add('pop'); }
+  const gpost = ar ? ' de butin' : world.phase === 'tear' ? ' raflées' : ' dans le sac', gkey = fmt(gain) + gpost;
+  if (hudPrev.gain !== gkey) { hudPrev.gain = gkey; $('runGain').classList.remove('pop'); void $('runGain').offsetWidth; $('runGain').classList.add('pop'); }
+  rollTo($('runGain'), Math.floor(gain), fmt, { pre: '+', post: gpost, snapDown: true });
   // jauge du clic maintenu
   const ab = $('attrBox'), tear = world.phase === 'tear';
   ab.hidden = false; ab.classList.toggle('lock', !!r.focusLock); ab.classList.toggle('tear', tear);
@@ -770,7 +774,7 @@ function layoutUi() {
 }
 function renderTree() {
   layoutUi();
-  $('atelierWallet').textContent = fmt(save.coins);
+  rollTo($('atelierWallet'), Math.floor(save.coins), fmt);
   const lb = $('lairBtn'), open = lairOpen();
   lb.disabled = !open;
   const z = curZone();
