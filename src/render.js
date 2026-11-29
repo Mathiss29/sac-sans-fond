@@ -5,11 +5,11 @@ const UI_FONT = "'Silkscreen', 'Pixelify Sans', monospace";
 import { bagPos, canDrop, gloveRadius, attractionActive, focusActive, FOCUS_R, portalPos, RARITIES, pointerWorld, areaAt } from './game.js';
 
 import { petSprite, treatSprite, accSprite, ACCESSORIES, PET_RARITIES, SPECIES } from './pets.js';
-import { buildSprites, loadHeroSheets, loadMonsterSheets, bagSprite, buildMap, portalSprite, regionArtReady, regionArtCount } from './sprites.js';
+import { buildSprites, loadHeroSheets, loadMonsterSheets, loadBagSheets, loadSatchelSheet, bagSprite, buildMap, portalSprite, regionArtReady, regionArtCount } from './sprites.js';
 import { buildArena, arenaImagesReady, ARENA_IMAGES } from './arenas.js';
 
 const SPR = buildSprites();
-export const heroSheetsReady = Promise.all([arenaImagesReady, regionArtReady, loadHeroSheets(), loadMonsterSheets().then(() => { for (const k in iconCache) delete iconCache[k]; for (const k in tintCache) delete tintCache[k]; })]);
+export const heroSheetsReady = Promise.all([arenaImagesReady, regionArtReady, loadHeroSheets(), loadBagSheets(), loadSatchelSheet(), loadMonsterSheets().then(() => { for (const k in iconCache) delete iconCache[k]; for (const k in tintCache) delete tintCache[k]; })]);
 
 // Taille d'un pixel d'art à l'écran : 2 en général (vue large), 3 sur très grand écran.
 export function pixelSize(w, h) { return Math.max(2, Math.min(4, Math.floor(Math.min(w, h) / 420))); }
@@ -360,6 +360,8 @@ export function drawArcher(g, x, y, face, bob, alpha = 1, px = 3) { drawHero(g, 
 // Le sac : grossit avec le remplissage, change de matière selon le palier, craque près du maximum.
 export function drawBag(g, x, y, tierIdx, fill, t, shake = 0, px = 3) {
   const tier = TIERS[tierIdx];
+  const painted = SPR.bags && SPR.bags[tier.id];
+  if (painted) return drawPaintedBag(g, x, y, tier, painted, fill, t, shake, px);
   const jitter = shake > 0 ? Math.round((Math.random() - 0.5) * 3 * Math.min(1, shake * 2 + 0.3)) * px : (fill > 0.9 ? Math.round(Math.random() - 0.5) * px : 0);
   const size = Math.round(9 + 7 * Math.min(1, fill));
   const cracks = shake > 0 ? 2 : fill > 0.85 ? 1 : 0;
@@ -380,6 +382,26 @@ export function drawBag(g, x, y, tierIdx, fill, t, shake = 0, px = 3) {
     for (let i = 0; i < 3; i++) g.drawImage(SPR.coin, Math.round(x + jitter + (i - 1) * cw * 0.7 - cw / 2), Math.round(y - h - cw * 0.35 + (i === 1 ? -px * 2 : 0)), cw, cw);
     g.globalAlpha = 1;
   }
+}
+
+// Sac peint : l'image suit le remplissage (presque vide, moitié, plein, prêt à craquer) et gonfle un peu entre deux.
+function drawPaintedBag(g, x, y, tier, frames, fill, t, shake, px) {
+  const f = Math.max(0, fill);
+  const k = shake > 0 || f >= 0.85 ? 3 : f >= 0.55 ? 2 : f >= 0.25 ? 1 : 0;
+  const step = [0, 0.25, 0.55, 0.85, 1.15][k];
+  const grow = 1 + 0.06 * Math.min(1, (f - step) / ([0.25, 0.3, 0.3, 0.3][k]));
+  const im = frames[k], s = px * 0.8 * grow;
+  const w = Math.round(im.width * s), h = Math.round(im.height * s);
+  const jitter = shake > 0 ? Math.round((Math.random() - 0.5) * 3 * Math.min(1, shake * 2 + 0.3)) * px : (f > 0.9 ? Math.round(Math.random() - 0.5) * px : 0);
+  const R = w * 0.45;
+  const halo = g.createRadialGradient(x, y - h * 0.4, 10, x, y - h * 0.4, R * 2.2);
+  halo.addColorStop(0, hexA(tier.glow, 0.25 + f * 0.25)); halo.addColorStop(1, hexA(tier.glow, 0));
+  g.fillStyle = halo; g.beginPath(); g.arc(x, y - h * 0.4, R * 2.2, 0, 7); g.fill();
+  shadow(g, x, y - px, w * 0.4, px * 3);
+  // le sac respire : il s'écrase et s'étire doucement
+  const br = Math.sin(t * 2.4) * 0.025 * (0.5 + Math.min(1, f));
+  const bw = Math.round(w * (1 + br)), bh = Math.round(h * (1 - br));
+  g.drawImage(im, Math.round(x - bw / 2 + jitter), Math.round(y - bh), bw, bh);
 }
 
 function hexA(hex, a) {
@@ -440,7 +462,9 @@ export function render(g, world, dpr) {
     const max = bagMax(world.stats);
     if (world.phase === 'expedition') {
       const tier = tierOf(r.bag, world.stats);
-      drawBag(g, b.x, b.y + 30, tier, Math.min(1, r.bag / max), t, 0, px);
+      // remplissage du palier en cours : le sac peint passe de presque vide à prêt à craquer, puis change de matière
+      const [lo, hi] = tierRange(tier, world.stats);
+      drawBag(g, b.x, b.y + 30, tier, SPR.bags && SPR.bags[TIERS[tier].id] ? Math.min(1, (r.bag - lo) / (hi - lo)) : Math.min(1, r.bag / max), t, 0, px);
       // gueule du sac
       g.strokeStyle = 'rgba(255,240,200,.18)'; g.setLineDash([3, 6]);
       g.beginPath(); g.arc(b.x, b.y, world.stats.bagMouth, 0, 7); g.stroke(); g.setLineDash([]);
@@ -501,8 +525,9 @@ export function render(g, world, dpr) {
     const a = c.fly ? 1 : Math.min(1, c.life / 1.5);
     const blink = !c.fly && c.life < 1.5 ? (Math.sin(t * 20) > 0 ? 1 : 0.4) : 1;
     g.globalAlpha = a * blink;
-    const im = c.treat ? treatSprite(c.treat) : SPR.loot[c.kind || 'coin'] || SPR.coin;
-    const k = c.item ? px + 1 : c.kind && c.kind !== 'coin' ? px : (c.big ? px + 1 : px);
+    const painted = c.item && SPR.satchels ? SPR.satchels[c.golden ? 5 : c.item.rarity] : null; // besace peinte de sa rareté
+    const im = painted || (c.treat ? treatSprite(c.treat) : SPR.loot[c.kind || 'coin'] || SPR.coin);
+    const k = painted ? (px + 1) * 0.42 : c.item ? px + 1 : c.kind && c.kind !== 'coin' ? px : (c.big ? px + 1 : px);
     const nk = c.near ? 1.3 : 1;
     const s = im.width * k * nk, sh2 = im.height * k * nk;
     const z = c.z || 0;
@@ -525,7 +550,7 @@ export function render(g, world, dpr) {
           g.fillRect(Math.round(c.x - bw / 6), Math.round(c.y - z - 900), Math.max(px, Math.round(bw / 3)), 900);
         }
         g.globalAlpha = (0.35 + 0.15 * Math.sin(t * 6)) * (c.golden || c.item.rarity >= 3 ? 1.4 : 1); g.fillStyle = col;
-        g.beginPath(); g.arc(c.x, c.y - z, s * (c.item.rarity >= 2 ? 1.5 : 1.2), 0, 7); g.fill();
+        g.beginPath(); g.arc(c.x, c.y - z, s * (c.item.rarity >= 2 ? 1.5 : 1.2) * (painted ? 0.75 : 1), 0, 7); g.fill();
         if (!c.fly) g.fillRect(Math.round(c.x - px), Math.round(c.y - z - s * 3), px * 2, Math.round(s * 2.4));
         g.restore();
       } else if (c.kind !== 'bar') { // halo des gemmes et couronnes

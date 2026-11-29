@@ -823,7 +823,7 @@ function nodeIcon(n) {
   if (key.startsWith('g_')) { const gi = gearIconCanvas(key.slice(2)); if (gi) ig.drawImage(gi, 0, 0, 64, 64, 6, 6, 80, 80); return c; }
   if (iconSheet && ii >= 0) { ig.drawImage(iconSheet, ii * 64, 0, 64, 64, 6, 6, 80, 80); return c; }
   if (HEROES[key]) { drawHero(ig, key, 46, 84, 1, 0, 1, 4); return c; }
-  if (/^bag\d$/.test(key)) { drawBag(ig, 46, 86, +key[3], 0.1, 0, 0, 3); return c; }
+  if (/^bag\d$/.test(key)) { drawBag(ig, 46, 86, +key[3], 0.4, 0, 0, 2.5); return c; }
   const src = iconSource(key);
   if (src) {
     const k = Math.min(80 / src.width, 80 / src.height);
