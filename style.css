@@ -1108,3 +1108,145 @@ body span.nDown { color: #ff7a6a; }
 .rbLine.rbSub { color: #9aa088; } .rbLine.rbSub b { color: #c9c1a0; }
 .rbLine.tot { border-top: 1px dashed #4d5643; margin-top: 3px; padding-top: 5px; color: #ffcf4a; }
 .rbLine.rec, .rbLine.rec b { color: #ffd246; }
+
+/* ---------- Cartes à collectionner (cards-ui.js) ---------- */
+.tcView { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(260px, 330px) minmax(240px, 1fr) minmax(240px, 320px); grid-template-rows: auto minmax(330px, 1fr) auto; gap: 10px 14px;
+  background: #202a1a; border: 2px solid #3c4830; box-shadow: 0 0 0 2px #0e130b; border-radius: 3px; padding: 10px 12px; min-height: 560px; }
+.tcFilters { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tcChip { position: relative; display: flex; align-items: center; gap: 4px; padding: 3px 8px; font: 400 13px var(--ui); color: var(--ink); background: #1a2215; border: 2px solid #3c4830; border-radius: 3px; cursor: pointer; }
+.tcChip canvas { width: 22px; height: 22px; image-rendering: pixelated; }
+.tcChip.on { color: #1a2215; background: #e7d3a1; border-color: #fff3c8; }
+.tcChip.bang::after { content: '!'; position: absolute; top: -8px; right: -6px; font: 400 11px var(--ui); color: #1a2215; background: var(--gold); border-radius: 2px; padding: 0 3px; }
+.tcCount { margin-left: auto; font: 400 13px var(--ui); color: #e7d3a1; letter-spacing: .06em; text-transform: uppercase; }
+.tcList { overflow: auto; padding-right: 6px; display: flex; flex-direction: column; gap: 4px; max-height: 480px; }
+.tcGroup { font: 400 12px var(--ui); color: var(--ink); text-transform: uppercase; letter-spacing: .06em; margin-top: 6px; }
+.tcRow { display: flex; gap: 6px; flex-wrap: wrap; }
+.tcStage { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 3px; background: radial-gradient(circle at 50% 50%, #34402a, #1a2215 70%); perspective: 900px; }
+.tcRays { position: absolute; left: 50%; top: 50%; width: 160%; aspect-ratio: 1; transform: translate(-50%, -50%); opacity: .18;
+  background: repeating-conic-gradient(from 0deg, #e7d3a1 0 6deg, transparent 6deg 20deg); -webkit-mask: radial-gradient(circle, #000 10%, transparent 60%); mask: radial-gradient(circle, #000 10%, transparent 60%); animation: rarSpin 40s linear infinite; }
+.tcInfo { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.tcInfo h3 { margin: 0; font: 400 22px var(--ui); letter-spacing: .05em; text-transform: uppercase; color: #fff3c8; }
+.tcInfoRar { font: 400 14px var(--ui); color: var(--r); text-transform: uppercase; letter-spacing: .06em; }
+.tcInfoFx { margin: 0; padding: 10px 12px; font: 400 16px var(--body); color: var(--parch); background: #141a11; border: 2px solid #3c4830; border-left: 4px solid var(--r); border-radius: 3px; }
+.tcInfoFx.dim { color: var(--ink); }
+.tcNext { font: 400 13px var(--body); color: var(--ink); } .tcNext.gold { color: var(--gold); }
+.tcSoft { font: 400 12px var(--body); color: #7d8a64; }
+.tcBar { height: 8px; background: #141a11; border: 2px solid #3c4830; border-radius: 2px; } .tcBar i { display: block; height: 100%; background: linear-gradient(90deg, var(--r), #fff3c8); }
+.tcEquip { align-self: flex-start; margin-top: 6px; } .tcEquip.off { filter: saturate(.3); }
+.tcLoad { grid-column: 1 / -1; display: grid; grid-template-columns: 90px repeat(5, minmax(0, 1fr)); gap: 8px; align-items: stretch; border-top: 2px solid #3c4830; padding-top: 10px; }
+.tcLoadHead { font: 400 13px var(--ui); color: #e7d3a1; text-transform: uppercase; letter-spacing: .06em; align-self: center; }
+.tcSlot { display: flex; gap: 8px; align-items: center; min-height: 96px; padding: 6px; background: #1a2215; border: 2px dashed #3c4830; border-radius: 3px; font: 400 12px var(--body); color: #5a6a48; cursor: default; }
+.tcSlot.full { border: 2px solid var(--r); background: #141a11; cursor: pointer; }
+.tcSlot.lock { justify-content: center; flex-direction: column; text-align: center; }
+.tcSlot .lk { font-size: 18px; filter: grayscale(1); opacity: .6; }
+.tcSlotTx { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .tcSlotTx b { font: 400 13px var(--ui); color: var(--parch); } .tcSlotTx span { font: 400 11px var(--body); color: var(--leaf); }
+
+/* la carte elle-même */
+.tc { position: relative; flex: none; --rx: 0deg; --ry: 0deg; --hx: 50%; border-radius: 5px; background: #0e130b; padding: 3px; box-shadow: 0 0 0 2px #0e130b, 0 4px 0 rgba(0,0,0,.4); cursor: pointer; transition: transform .15s; }
+.tcFace { position: relative; height: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 3px; border: 3px solid var(--r); border-radius: 4px; padding: 4px; overflow: hidden;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--r) 30%, #2a2a22), #1a1d16 60%); }
+.tcRar { align-self: flex-end; font: 400 9px var(--ui); text-transform: uppercase; letter-spacing: .06em; color: #141a11; background: var(--r); padding: 1px 5px; border-radius: 2px; }
+.tcArt { position: relative; overflow: hidden; border: 2px solid #0e130b; border-radius: 2px; aspect-ratio: 88 / 96; }
+.tcArt canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.tcName { font: 400 10px var(--ui); text-align: center; color: #141a11; background: #eef0d8; border: 2px solid #0e130b; border-radius: 2px; padding: 2px 3px; line-height: 1.15; }
+.tcStars { display: flex; justify-content: center; gap: 1px; font-size: 10px; color: #4a5040; } .tcStars .on { color: #ffd246; text-shadow: 0 0 4px rgba(255,210,70,.6); } .tcStars .cap { color: #2a2e24; }
+.tcStars.big { justify-content: flex-start; font-size: 22px; gap: 3px; }
+.tcFx { font: 400 12px var(--body); text-align: center; color: var(--parch); line-height: 1.2; padding: 0 2px; }
+.tcBoss { position: absolute; left: 6px; top: 6px; font: 400 9px var(--ui); color: #fff; background: #8a1e2a; padding: 1px 4px; border-radius: 2px; text-transform: uppercase; }
+.tcNew { position: absolute; left: 50%; top: -1px; transform: translateX(-50%); font: 400 9px var(--ui); color: #141a11; background: var(--gold); padding: 1px 5px; border-radius: 0 0 3px 3px; text-transform: uppercase; animation: newBob 1.2s ease-in-out infinite; }
+.tc-mini { width: 62px; } .tc-mini .tcRar, .tc-mini .tcName { display: none; } .tc-mini .tcFace { padding: 3px; border-width: 2px; } .tc-mini .tcStars { font-size: 8px; }
+.tc-mini.sel { box-shadow: 0 0 0 2px #0e130b, 0 0 0 4px #fff3c8, 0 0 14px rgba(255, 243, 200, .5); }
+.tc-mini.eq::after { content: '✓'; position: absolute; right: -4px; bottom: -4px; width: 14px; height: 14px; display: grid; place-items: center; font-size: 10px; color: #141a11; background: var(--leaf); border-radius: 2px; }
+.tc-mini:hover { transform: translateY(-2px); }
+.tc-slot { width: 58px; } .tc-slot .tcRar, .tc-slot .tcName, .tc-slot .tcBoss { display: none; } .tc-slot .tcFace { padding: 2px; border-width: 2px; } .tc-slot .tcStars { font-size: 7px; }
+.tc-big { width: 220px; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .2s ease-out; z-index: 1; }
+.tc-big .tcRar { font-size: 11px; } .tc-big .tcName { font-size: 14px; } .tc-big .tcStars { font-size: 16px; }
+.tc.unknown .tcFace { --r: #4a5040; background: #1a1d16; }
+.tc.unknown .tcName { color: #6a7058; background: #24281e; }
+/* effets par rareté : rare = lueur, épique = reflet qui passe, légendaire = holographique, mythique = aura */
+.tr1:not(.unknown) .tcFace { box-shadow: inset 0 0 10px color-mix(in srgb, var(--r) 45%, transparent); }
+.tr2:not(.unknown), .tr3:not(.unknown), .tr4:not(.unknown) { animation: rarPulse 2.4s ease-in-out infinite; }
+.tcShine { position: absolute; top: -20%; bottom: -20%; width: 40%; left: -60%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); animation: rarShine 3.2s ease-in-out infinite; }
+.tcHolo { position: absolute; inset: 0; mix-blend-mode: color-dodge; opacity: .22; pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, #ff6ad5 40%, #8ef 46%, #ffe66a 52%, #7dffb0 58%, transparent 68%); background-size: 250% 250%; background-position: var(--hx) 50%; animation: tcHolo 5s linear infinite; }
+@keyframes tcHolo { 0% { background-position: 0% 50%; } 100% { background-position: 250% 50%; } }
+.tr3:not(.unknown) .tcFace, .tr4:not(.unknown) .tcFace { animation: rarEdge 1.8s ease-in-out infinite; }
+.tcAura { position: absolute; inset: -5px; z-index: -1; border-radius: 9px; background: linear-gradient(135deg, #ff4a5a, #ffb347, #c07aff, #ff4a5a); background-size: 300% 300%; filter: blur(6px); animation: tcAura 3s linear infinite, rarPulse 1.6s ease-in-out infinite; }
+@keyframes tcAura { 0% { background-position: 0% 50%; opacity: .75; } 50% { opacity: 1; } 100% { background-position: 300% 50%; opacity: .75; } }
+.tc-mini .tcAura, .tc-slot .tcAura { inset: -2px; filter: blur(3px); }
+.tc-mini .tcShine, .tc-slot .tcShine { animation-duration: 4.5s; }
+@media (prefers-reduced-motion: reduce) { .tcShine, .tcHolo, .tcAura, .tcRays, .tc { animation: none !important; } }
+
+/* révélation en fin d'expédition */
+.tcReveal { position: absolute; inset: 0; z-index: 26; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(ellipse at 50% 55%, rgba(80, 60, 30, .75), rgba(10, 8, 14, .94)); }
+.tcRevealRow { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; }
+.tcFlip { position: relative; width: 226px; perspective: 1000px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 12px; animation: lootIn .45s ease-out backwards; }
+.tcFlipIn { position: relative; width: 226px; height: 338px; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3, 1.4, .5, 1); }
+.tcFlip.open .tcFlipIn { transform: rotateY(180deg); }
+.tcBack, .tcFront { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.tcFront { transform: rotateY(180deg); width: 226px; }
+.tcBack { border-radius: 6px; border: 4px solid #e7d3a1; box-shadow: 0 0 0 3px #0e130b, 0 0 30px color-mix(in srgb, var(--r) 70%, transparent);
+  background: repeating-linear-gradient(45deg, #3a2a52 0 10px, #2e2242 10px 20px); display: grid; place-items: center; }
+.tcFlip.tr3 .tcBack, .tcFlip.tr4 .tcBack { animation: tcShake .5s ease-in-out infinite; }
+@keyframes tcShake { 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1.5deg); } }
+.tcBackSeal { width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle, #ffe9a8, #c89a3a 60%, #6a4a1a); box-shadow: 0 0 0 4px #0e130b, 0 0 24px #ffd246; }
+.tcBackSeal::after { content: '?'; display: grid; place-items: center; height: 100%; font: 400 48px var(--ui); color: #3a2a12; }
+.tcTag { font: 400 14px var(--ui); text-transform: uppercase; letter-spacing: .05em; color: var(--ink); opacity: 0; transition: opacity .3s .6s; }
+.tcTag.hot { color: var(--r); text-shadow: 0 0 10px var(--r); }
+.tcFlip.open .tcTag { opacity: 1; }
+.tcFlipIn .tcFront.tc-big { transform: rotateY(180deg); }
+
+/* cartes brillantes : cadre doré, reflet et holographique, petites étoiles */
+.tc.shiny { background: linear-gradient(135deg, #fff3b0, #c8902a 30%, #fff6c8 50%, #b07a20 70%, #ffe68a); box-shadow: 0 0 0 2px #0e130b, 0 0 14px rgba(255, 214, 90, .55); }
+.tc.shiny .tcFace { background: linear-gradient(170deg, color-mix(in srgb, #ffd246 35%, #2a2a22), #1a1d16 60%); }
+.tc.shiny .tcName { background: linear-gradient(90deg, #ffe9a0, #fff8dc, #ffe9a0); }
+.tcShinyTag { position: absolute; left: 6px; bottom: 6px; font-size: 12px; color: #ffd246; text-shadow: 0 0 6px #ffd246; }
+.tc-mini .tcShinyTag { left: 3px; bottom: 2px; font-size: 9px; }
+.tcSpk { position: absolute; z-index: 3; width: 7px; height: 7px; margin: -3px; pointer-events: none; background: #fff8d0; box-shadow: 0 0 6px #ffd246;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); transform: scale(0); animation: rarSpark 1.9s ease-in-out infinite; }
+.tc-mini .tcSpk, .tc-slot .tcSpk { width: 5px; height: 5px; }
+.tcInfoShiny { font: 400 13px var(--ui); color: #ffd246; text-shadow: 0 0 8px rgba(255, 210, 70, .6); }
+
+/* fonds animés par région (grandes cartes) */
+.tcAnim { position: absolute; inset: 0; pointer-events: none; }
+.an-gel { background-image: radial-gradient(circle, #fff 1.3px, transparent 1.7px), radial-gradient(circle, rgba(255,255,255,.65) 1px, transparent 1.4px);
+  background-size: 44px 44px, 26px 26px; animation: anSnow 7s linear infinite; }
+@keyframes anSnow { to { background-position: 22px 88px, -13px 52px; } }
+.an-enfers, .an-brasier { background-image: radial-gradient(circle, #ffb040 1.3px, transparent 1.8px), radial-gradient(circle, #ff5a2a 1px, transparent 1.5px);
+  background-size: 50px 50px, 31px 31px; animation: anRise 5s linear infinite, anFlick 1.2s steps(2) infinite; }
+@keyframes anRise { to { background-position: 10px -100px, -8px -62px; } }
+@keyframes anFlick { 50% { opacity: .65; } }
+.an-lumi { background-image: radial-gradient(circle, #7fffd0 1.4px, transparent 2px), radial-gradient(circle, rgba(200,255,240,.7) 1px, transparent 1.5px);
+  background-size: 48px 48px, 34px 34px; animation: anRise 9s linear infinite, anGlow 2.4s ease-in-out infinite; }
+@keyframes anGlow { 50% { opacity: .4; } }
+.an-automne { background-image: radial-gradient(circle, #e8803a 1.8px, transparent 2.3px), radial-gradient(circle, #c8442a 1.4px, transparent 1.9px);
+  background-size: 52px 52px, 38px 38px; animation: anLeaf 6s linear infinite; }
+@keyframes anLeaf { to { background-position: -52px 104px, 38px 76px; } }
+.an-marais, .an-clairiere { background-image: radial-gradient(circle, #d8ff7a 1.4px, transparent 2px), radial-gradient(circle, #fff8a0 1px, transparent 1.6px);
+  background-size: 46px 46px, 33px 33px; animation: anDrift 8s ease-in-out infinite alternate, anGlow 1.8s ease-in-out infinite; }
+@keyframes anDrift { to { background-position: 18px -24px, -14px -20px; } }
+.an-desert { background-image: radial-gradient(circle, rgba(255,230,170,.8) 1px, transparent 1.5px), radial-gradient(circle, rgba(230,190,120,.7) 1px, transparent 1.4px);
+  background-size: 30px 22px, 21px 17px; animation: anWind 3s linear infinite; }
+@keyframes anWind { to { background-position: 60px 4px, 42px -3px; } }
+.an-grotte, .an-tresor, .an-crypte, .an-bibliotheque { background-image: radial-gradient(circle, #fff 1.2px, transparent 1.7px), radial-gradient(circle, #e8c8ff 1px, transparent 1.5px);
+  background-size: 37px 41px, 53px 29px; background-position: 5px 9px, 20px 3px; animation: anTwinkle 2.2s steps(3) infinite; }
+.an-tresor { background-image: radial-gradient(circle, #fff6c0 1.2px, transparent 1.7px), radial-gradient(circle, #ffd246 1px, transparent 1.5px); }
+@keyframes anTwinkle { 0% { opacity: .2; } 50% { opacity: 1; } 100% { opacity: .2; background-position: 23px 17px, 7px 21px; } }
+.an-ciel { background-image: radial-gradient(ellipse 14px 5px, rgba(255,255,255,.55) 60%, transparent 100%);
+  background-size: 70px 40px; animation: anCloud 12s linear infinite; }
+@keyframes anCloud { to { background-position: 140px 0; } }
+.an-neant { background-image: radial-gradient(circle, #c08aff 1.3px, transparent 1.8px), radial-gradient(circle, rgba(120,60,200,.8) 1.1px, transparent 1.6px);
+  background-size: 42px 42px, 29px 29px; animation: anRise 10s linear infinite, anGlow 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .tcAnim, .tcSpk { animation: none !important; } }
+
+/* dos de carte par région */
+.tcBack { --b1: #3a2a52; --b2: #2e2242; background: repeating-linear-gradient(45deg, var(--b1) 0 10px, var(--b2) 10px 20px); flex-direction: column; gap: 14px; display: flex; align-items: center; justify-content: center; }
+.tcBackSeal { background-size: cover; background-position: center; image-rendering: pixelated; border: 4px solid #e7d3a1; }
+.tcBackSeal::after { content: ''; }
+.tcBackName { font: 400 13px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: #fff3c8; background: rgba(14, 19, 11, .75); padding: 3px 10px; border-radius: 3px; }
+.bk-clairiere { --b1: #3e6a2a; --b2: #335a22; } .bk-marais { --b1: #2e4a2a; --b2: #243c22; } .bk-automne { --b1: #7a3a1a; --b2: #642e14; }
+.bk-gel { --b1: #3a5a8a; --b2: #2e4a74; } .bk-desert { --b1: #8a5a2a; --b2: #744a22; } .bk-grotte { --b1: #4a2a7a; --b2: #3c2264; }
+.bk-lumi { --b1: #1a4a4a; --b2: #143c3c; } .bk-enfers, .bk-brasier { --b1: #6a1a1a; --b2: #541414; } .bk-ciel { --b1: #5a7aa0; --b2: #4a6a8a; }
+.bk-neant { --b1: #3a1a4a; --b2: #2c143a; } .bk-tresor { --b1: #7a5a1a; --b2: #644a14; } .bk-crypte, .bk-bibliotheque { --b1: #3a3a3a; --b2: #2c2c2c; }
+.shinyFlip .tcBack { border-color: #ffd246; box-shadow: 0 0 0 3px #0e130b, 0 0 40px #ffd246; }
+.tc-big .tcNew { left: 8px; transform: none; border-radius: 0 0 3px 3px; } .tc-big.boss .tcNew { left: 58px; }
