@@ -1069,3 +1069,13 @@ button[disabled] { cursor: var(--cur) !important; }
 .ldTxt { margin: 0; font: 400 12px 'Silkscreen', 'Pixelify Sans', monospace; letter-spacing: .06em; color: #8e947e; text-align: center; padding: 0 16px; }
 
 .epPortier { margin: -4px 0 10px; font: 400 13px var(--body); color: #e6c875; }
+
+/* Juke-box de l'Épopée */
+.jkList { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; max-width: 760px; margin: 8px 0 12px; }
+.jkTrack { display: grid; grid-template-columns: 26px 1fr; grid-template-rows: auto auto; column-gap: 8px; text-align: left; padding: 8px 10px; background: #202a1a; border: 2px solid #3c4830; border-radius: 3px; color: var(--ink); cursor: pointer; font: 400 14px var(--body); }
+.jkTrack:hover:not([disabled]) { border-color: #6b7a4c; }
+.jkTrack.on { border-color: var(--v3-gold); background: #2c331f; }
+.jkTrack.locked { opacity: .55; cursor: default; }
+.jkTrack .jkIcon { grid-row: 1 / 3; align-self: center; font-size: 18px; color: #e6c875; text-align: center; }
+.jkTrack b { font-weight: 400; color: #e7d3a1; }
+.jkTrack .jkWhere { font-size: 12px; color: var(--v3-dim, #9a9a80); }

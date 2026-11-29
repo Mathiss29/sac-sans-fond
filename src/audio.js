@@ -81,6 +81,16 @@ export function play(name, opt = {}) {
     case 'climb': { const n = opt.n || 1; [0, 0.07, 0.14].forEach((d, i) => tone('square', 392 * Math.pow(1.335, n) * [1, 1.26, 1.5][i], null, 0.12, 0.07, d)); tone('sine', 90, 50, 0.3, 0.2); break; }
     case 'tick': tone('square', 600 + 900 * (opt.k || 0), null, 0.03, 0.035); break;
     case 'click': tone('square', 700, 500, 0.04, 0.05); break;
+    case 'legend': {   // petite fanfare de besace légendaire (rar 3) ou mythique (rar 4)
+      const up = opt.rar >= 4 ? 3 : 0;
+      seq('square', [0, 4, 7, 12].map(n => n + up), 0.1, 0.16, 0.06);
+      seq('triangle', [-12, -5, 0].map(n => n + up), 0.1, 0.3, 0.08);
+      [0.45, 0.6].forEach(d => seq('square', [12 + up, 16 + up, 19 + up], 0, 0.5, 0.045, d));
+      tone('sine', N(24 + up), N(31 + up), 1.4, 0.05, 0.75);
+      noise(0.9, 0.06, 'highpass', 5000, 9000, 0.7);
+      if (opt.rar >= 4) seq('triangle', [24, 28, 31, 36, 40].map(n => n + up), 0.07, 0.4, 0.05, 1.1);
+      break;
+    }
     case 'buy': tone('square', 660, null, 0.06, 0.06); tone('square', 990, null, 0.09, 0.06, 0.06); break;
     case 'jingle': jingle(opt.id || ''); break;
     case 'firstLegend': {   // premier légendaire : petite fanfare montante puis accord tenu
@@ -101,7 +111,31 @@ const TRACKS = {
   matin: 'assets/music/expedition-matin.mp3',
   minuit: 'assets/music/expedition-minuit.mp3',
   marais: 'assets/music/expedition-marais.mp3',   // « Swamp Quest »
+  automne: 'assets/music/expedition-automne.mp3',   // « Autumn Quest »
+  gel: 'assets/music/expedition-gel.mp3',   // « Frostpeak Ascent »
+  desert: 'assets/music/expedition-desert.mp3',   // « Copper Dunes Caravan »
+  grotte: 'assets/music/expedition-grotte.mp3',   // « Crystal Hollow Echoes »
+  lumi: 'assets/music/expedition-lumi.mp3',   // « Glowmoss Lullaby »
+  enfers: 'assets/music/expedition-enfers.mp3',   // « Brimstone March »
+  ciel: 'assets/music/expedition-ciel.mp3',   // « Skyward Isles »
+  // À venir, branchés dès que le fichier existe : régions (neant),
+  // versions nuit du niveau II (<région>_nuit), thème de chaque antre (boss_<région>), donjon.
 };
+// Noms affichés dans le juke-box de l'Épopée, dans l'ordre.
+export const TRACK_TITLES = [
+  ['accueil', 'Thème de Sac sans Fond', 'Écran d\'accueil'], ['atelier', 'Prairie pixel', 'Atelier'],
+  ['expedition', 'Arpège fantasy', 'Expédition'], ['matin', 'Clairière du matin', 'Clairière'], ['minuit', 'Clairière de minuit', 'Clairière'],
+  ['marais', 'Swamp Quest', 'Marais brumeux'], ['automne', 'Autumn Quest', 'Bois d\'automne'], ['gel', 'Frostpeak Ascent', 'Cimes gelées'],
+  ['desert', 'Copper Dunes Caravan', 'Désert de cuivre'], ['grotte', 'Crystal Hollow Echoes', 'Grottes de cristal'],
+  ['lumi', 'Glowmoss Lullaby', 'Forêt luminescente'], ['enfers', 'Brimstone March', 'Les Enfers'],
+  ['ciel', 'Skyward Isles', 'Îles célestes'], ['neant', 'Hollow of the Bag', 'Le Néant'],
+  ['boss', 'Rage des démons', 'Antres de boss'], ['donjon', 'Torchlit Depths', 'Donjons'],
+];
+export const hasTrack = name => !!TRACKS[name];
+// Juke-box : un morceau choisi par le joueur passe avant la musique du moment.
+let juke = null, wanted = null;
+export function jukeTrack() { return juke; }
+export function setJuke(name) { juke = name && TRACKS[name] ? name : null; const w = wanted; wanted = null; current = undefined; setTrack(w); }
 const MUSIC_VOL = 0.42;
 const players = {};
 let current = null, unlocked = false, fadeTimer = null;
@@ -128,6 +162,8 @@ function fadeLoop() {
 }
 
 export function setTrack(name) {
+  wanted = name;
+  if (juke) name = juke;
   if (name === current) return;
   current = name;
   if (unlocked && name && !muted) { const a = player(name); if (name !== 'boss' || a.paused) a.play().catch(() => {}); }

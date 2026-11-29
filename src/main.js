@@ -1,7 +1,7 @@
 // Point d'entrée : boucle à pas fixe, entrées, interface (HUD, Atelier, bilan).
 import { ZONES, LEVELS, levelZone, ENEMIES, stageFor, TIERS, HEROES, HERO_ORDER, ALL_HEROES, ARENA, ULTS, TRIALS, CLASS_ULT_GOAL, computeStats, masteryBonus, mastered, nodeCost, bagMax, tierOf, tierRange } from './data.js';
 import { loadSave, writeSave, freshSave, exportSave, importSave } from './save.js';
-import { unlockAudio, play, setMuted, setTrack, unlockMusic } from './audio.js';
+import { unlockAudio, play, setMuted, setTrack, unlockMusic, hasTrack } from './audio.js';
 import { RARITIES } from './game.js';
 import { useUlt, ultReady, createWorld, startExpedition, startLair, enterArena, canEnterPortal, portalPos, update, dropHero, canDrop, selectHero, moveCam, centerCam, clampCam, pointerWorld, bagPos, LAYOUTS, LAYOUT_NAMES, dailyLayout } from './game.js';
 import { setHeroTints, setHeroSkins, setFxIntense, render, drawHero, drawBag, getMap, enemyIcon, enemyFrameIcon, enemyFrameCount, heroSheetsReady } from './render.js';
@@ -1187,12 +1187,20 @@ $('reset').onclick = () => {
 // Musique du moment : Atelier, expédition, ou boss dans son antre.
 // musique d'expédition : propre à l'ambiance quand elle en a une (matin, minuit), sinon le thème commun
 // les régions qui ont leur propre morceau (niveau normal et niveau II)
-const REGION_TRACKS = { marais: 'marais' };
-const stageTrack = () => REGION_TRACKS[((world.zone && world.zone.id) || '').replace(/2$/, '')] || ({ matin: 'matin', minuit: 'minuit' }[world.stage && world.stage.id] || 'expedition');
+// Une musique par région (morceaux Suno de Mathis) ; au niveau II, la version nuit si elle existe.
+const regionOf = () => ((world.zone && world.zone.id) || '').replace(/2$/, '');
+const stageTrack = () => {
+  const zid = (world.zone && world.zone.id) || '', reg = regionOf();
+  if (/2$/.test(zid) && hasTrack(reg + '_nuit')) return reg + '_nuit';
+  if (reg !== 'clairiere' && hasTrack(reg)) return reg;
+  return { matin: 'matin', minuit: 'minuit' }[world.stage && world.stage.id] || 'expedition';
+};
+// Antres : le thème du boss s'il existe, sinon « Rage des démons » ; donjons : leur thème.
+const arenaTrack = () => world.zone && world.zone.dungeon ? (hasTrack('donjon') ? 'donjon' : 'boss') : hasTrack('boss_' + regionOf()) ? 'boss_' + regionOf() : 'boss';
 function musicFor() {
   if (titleOpen()) return titleTrack();
-  if (world.phase === 'expedition') return world.mode === 'arena' ? 'boss' : stageTrack();
-  if (world.phase === 'done' && world.mode === 'arena') return 'boss';
+  if (world.phase === 'expedition') return world.mode === 'arena' ? arenaTrack() : stageTrack();
+  if (world.phase === 'done' && world.mode === 'arena') return arenaTrack();
   if (world.phase === 'tear') return stageTrack();
   return 'atelier';
 }
@@ -1215,7 +1223,7 @@ function frame(now) {
   }
   render(g, world, dpr);
   hud();
-  setTrack(musicFor());
+  { const m = musicFor(); setTrack(m); if (m && !titleOpen()) { const hd = save.heard || (save.heard = {}); if (!hd[m]) hd[m] = 1; } }
   drawMinimap();
   requestAnimationFrame(frame);
 }

@@ -4,12 +4,13 @@ import { SPR } from './sprites.js';
 import { setFxIntense } from './render.js';
 import { NODES } from './tree.js';
 import { showView } from './company.js';
-import { setVolumes } from './audio.js';
+import { setVolumes, TRACK_TITLES, hasTrack, setJuke, jukeTrack } from './audio.js';
 import { copyReport } from './bugreport.js';
-export const VERSION = '1.0.5';
+export const VERSION = '1.0.6';
 // Journal des versions, du plus récent au plus ancien.
 export const JOURNAL = [
-  ['1.0.5', 'Retours des joueurs', ['Les sbires des boss ne sortent plus de l\'antre quand on les frappe (ni de la carte)', 'Fiche d\'équipement de la Compagnie lisible : les noms et effets ne débordent plus', 'Réserve plus grande : 50 places, +20 par niveau du Coffre de l\'armurier, et cases plus grandes', 'Zones de chasse expliquées : texte plus clair, l\'ovale s\'éclaire sous le gant, le vieux mage les présente la première fois', 'Vraie courbe de rareté : épiques dès le Marais, légendaires dès les Cimes gelées, mythiques dans les niveaux II', 'Niveaux II : +50 % de chance de rareté', 'Compteur de chance d\'épique visible dans la réserve', 'Besace en or : rare au minimum, épique dès les Cimes gelées', 'Grande annonce au tout premier légendaire (et au premier mythique), avec fanfare', 'La carte du monde montre les raretés possibles dans chaque niveau']],
+  ['1.0.6', 'Retours des joueurs', ['Les sbires des boss ne sortent plus de l\'antre quand on les frappe (ni de la carte)', 'Fiche d\'équipement de la Compagnie lisible : les noms et effets ne débordent plus', 'Réserve plus grande : 50 places, +20 par niveau du Coffre de l\'armurier, et cases plus grandes', 'Zones de chasse expliquées : texte plus clair, l\'ovale s\'éclaire sous le gant, le vieux mage les présente la première fois', 'Vraie courbe de rareté : épiques dès le Marais, légendaires dès les Cimes gelées, mythiques dans les niveaux II', 'Niveaux II : +50 % de chance de rareté', 'Compteur de chance d\'épique visible dans la réserve', 'Besace en or : rare au minimum, épique dès les Cimes gelées', 'Grande annonce au tout premier légendaire (et au premier mythique), avec fanfare', 'La carte du monde montre les raretés possibles dans chaque niveau']],
+  ['1.0.5', 'Le juke-box', ['Nouvelles musiques : « Autumn Quest » au Bois d\'automne, « Frostpeak Ascent » aux Cimes gelées, « Copper Dunes Caravan » au Désert de cuivre, « Crystal Hollow Echoes » aux Grottes de cristal, « Glowmoss Lullaby » à la Forêt luminescente, « Brimstone March » aux Enfers et « Skyward Isles » aux Îles célestes', 'Juke-box dans l\'Épopée : réécoute les musiques déjà entendues', 'Petite fanfare quand une besace légendaire ou mythique tombe', 'Prêt pour un thème par antre de boss, des versions nuit au niveau II et une musique de donjon'],],
   ['1.0.4', 'Le chemin de l\'antre', ['La condition pour ouvrir l\'antre du boss est écrite sur la case de la région, avec ton record de palier', 'Le portail scellé dit quoi faire et montre une jauge', 'Le portail s\'ouvre dès que le sac atteint la soie, sans attendre l\'expédition suivante', 'Le vieux mage explique l\'antre à la première ouverture', 'Portails ouverts ou scellés sur la carte du monde', 'Nouvelle quête : ouvrir le portail d\'une région', 'Deux nouvelles astuces sur l\'accueil', 'Sac de soie plus vite : Cuir 200, Soie 1 200, premier palier à 100 pièces, Coutures solides à 4 niveaux par palier atteint', 'Succès « Portier » : les 10 portails ouverts = butin des boss ×1,25', 'Ouverture du portail plus spectaculaire', 'Le boss dort 3 s dans son antre, avec un compte à rebours', 'Chaque portail prend la couleur de son boss']],
   ['1.0.3', 'L\'accueil', ['Écran d\'accueil avec le logo animé et sa musique « Magical Coin Path » : Jouer ou Continuer, Réglages, Nouveautés, Crédits', 'Astuces du vieux mage et icône d\'onglet', 'Lien vers le site d\'Ombrelune Studio', 'Bouton « ⌂ Menu » dans l\'Atelier pour revenir à l\'accueil']],
   ['1.0.2', 'Les classes', ['Les 24 classes ont leur sprite, et la fiche de l\'arbre montre les deux classes du choix en animation', 'Effets d\'attaque propres à chaque classe et à chaque voie des nouveaux héros', 'Pose de victoire de l\'équipe sur l\'écran de fin d\'expédition', 'Un petit air par lignée quand tu prends une classe', 'Option « Effets intenses »']],
@@ -53,14 +54,14 @@ const fmtTime = s => { s = Math.floor(s); const hh = Math.floor(s / 3600), mm = 
 function render() {
   const box = $('epic'); box.innerHTML = '';
   const nav = h('nav', 'epNav');
-  for (const [id, label] of [['epic', 'Ton épopée'], ['beasts', 'Bestiaire'], ['classes', 'Classes'], ['looks', 'Garde-robe'], ['opts', 'Options et journal']]) {
+  for (const [id, label] of [['epic', 'Ton épopée'], ['beasts', 'Bestiaire'], ['classes', 'Classes'], ['looks', 'Garde-robe'], ['juke', 'Juke-box'], ['opts', 'Options et journal']]) {
     const b = h('button', 'cSubTab' + (sub === id ? ' on' : ''), label); b.type = 'button';
     b.onclick = () => { sub = id; render(); };
     nav.append(b);
   }
   box.append(nav);
   const body = h('div', 'epBody'); box.append(body);
-  if (sub === 'epic') renderEpic(body); else if (sub === 'beasts') renderBeasts(body); else if (sub === 'classes') renderClasses(body); else if (sub === 'opts') renderOpts(body); else renderLooks(body);
+  if (sub === 'epic') renderEpic(body); else if (sub === 'beasts') renderBeasts(body); else if (sub === 'classes') renderClasses(body); else if (sub === 'opts') renderOpts(body); else if (sub === 'juke') renderJuke(body); else renderLooks(body);
 }
 
 function renderEpic(body) {
@@ -205,6 +206,24 @@ function renderLooks(body) {
     }
     row.append(opts); body.append(row);
   }
+}
+
+// Juke-box : les musiques déjà entendues, à réécouter quand on veut.
+function renderJuke(body) {
+  const heard = C.save.heard || {}, list = TRACK_TITLES.filter(([id]) => hasTrack(id));
+  const got = list.filter(([id]) => heard[id]).length;
+  body.append(h('h3', '', `Juke-box · ${got} / ${list.length} musiques`));
+  body.append(h('p', 'cuHint', 'Une musique s\'ajoute la première fois que tu l\'entends. Choisis-en une : elle joue partout jusqu\'à ce que tu l\'arrêtes.'));
+  const grid = h('div', 'jkList');
+  for (const [id, title, where] of list) {
+    const ok = !!heard[id], on = jukeTrack() === id;
+    const b = h('button', 'jkTrack' + (on ? ' on' : '') + (ok ? '' : ' locked')); b.type = 'button'; b.disabled = !ok;
+    b.append(h('span', 'jkIcon', on ? '♪' : ok ? '▶' : '🔒'), h('b', '', ok ? title : '???'), h('span', 'jkWhere', where));
+    b.onclick = () => { setJuke(on ? null : id); C.play && C.play('click'); render(); };
+    grid.append(b);
+  }
+  body.append(grid);
+  if (jukeTrack()) { const st = h('button', 'btn small second', 'Revenir à la musique du jeu'); st.type = 'button'; st.onclick = () => { setJuke(null); render(); }; const bb = h('div', 'epBtns'); bb.append(st); body.append(bb); }
 }
 
 export function applyVolumes(save) { const v = save.vol || { sfx: 1, music: 1 }; setVolumes(v.sfx, v.music); }

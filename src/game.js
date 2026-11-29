@@ -725,7 +725,7 @@ function dropPouch(world, e, item, golden) {
     color: golden ? '#ffd246' : GEAR_RARITIES[rar].color, size: big ? 22 : 18, life: big ? 2 : 1.4 });
   // chute épique : l'écran tremble, un rayon tombe du ciel, un bandeau pour les légendaires et mythiques
   if (big) {
-    shake(world, 4 + rar * 2); sfx(world, 'tier');
+    shake(world, 4 + rar * 2); sfx(world, rar >= 3 ? 'legend' : 'tier', { rar });
     world.fx.push({ kind: 'ring', x: e.x, y: e.y, r0: 10, r1: 90 + rar * 20, t: 0.6, life: 0.6, color: GEAR_RARITIES[rar].color });
     burst(world, e.x, e.y, 16 + rar * 8, [GEAR_RARITIES[rar].color, '#ffffff', '#fff3a8'], 260, 2, 0, 0.8);
     if (rar >= 3) world.events.push({ kind: 'banner', title: `${name} !`, sub: 'Une besace rare vient de tomber' });
