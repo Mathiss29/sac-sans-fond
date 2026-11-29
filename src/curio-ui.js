@@ -1,8 +1,9 @@
-// Onglet « Curiosités » de l'Atelier : cartes, boutique du vieux crapaud, quêtes et donjon.
+// Onglet « Curiosités » de l'Atelier : cartes (cards-ui.js), boutique du vieux crapaud, quêtes et donjon.
 import { ENEMIES } from './data.js';
 import { gearOf, rollItem } from './gear.js';
 import { showView } from './company.js';
-import { curioOf, CARD_IDS, cardText, cardSlots, STAR_MAX, POTIONS, RELIC, potionPrice, shopStock, questText, REWARD_TEXT, fillQuests } from './curio.js';
+import { renderCards } from './cards-ui.js';
+import { curioOf, POTIONS, RELIC, potionPrice, shopStock, questText, REWARD_TEXT, fillQuests } from './curio.js';
 
 const $ = id => document.getElementById(id);
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -29,44 +30,11 @@ export function curioRefresh() {
   if (!$('curio').hidden) render();
 }
 
-function cardEl(id, stars, opts = {}) {
-  const d = h('button', 'cCard' + (stars ? '' : ' unknown') + (opts.eq ? ' eq' : '')); d.type = 'button';
-  d.style.setProperty('--sc', ['#6a6a6a', '#c4c8b2', '#7fd0ff', '#c07aff', '#ffb347', '#ff5e4d'][stars || 0]);
-  const cv = h('canvas'); cv.width = cv.height = 22; cv.getContext('2d').drawImage(C.enemyIcon(id), 0, 0);
-  d.append(cv, h('span', 'cName', stars ? ENEMIES[id].name : '???'));
-  if (stars) { d.append(h('span', 'cStars', '★'.repeat(stars) + '☆'.repeat(STAR_MAX - stars))); d.append(h('span', 'cFx', cardText(id, stars))); }
-  d.title = stars ? `${ENEMIES[id].name} : ${cardText(id, stars)}` : 'Carte encore inconnue : elle tombe de cette créature';
-  return d;
-}
-
 function render() {
   const box = $('curio'); box.innerHTML = '';
   const s = C.save, c = curioOf(s), g = gearOf(s);
-  // ----- cartes -----
-  const col1 = h('section', 'cuCol');
-  const owned = CARD_IDS.filter(id => c.cards[id]);
-  col1.append(h('h3', '', `Cartes · ${owned.length} / ${CARD_IDS.length}`));
-  const n = cardSlots(s.level);
-  const slots = h('div', 'cuSlots');
-  for (let i = 0; i < n; i++) {
-    const id = c.eq[i];
-    if (id && c.cards[id]) { const el = cardEl(id, c.cards[id].stars, { eq: true }); el.onclick = () => { c.eq.splice(i, 1); change(); }; el.title += ' · clic : retirer'; slots.append(el); }
-    else slots.append(h('div', 'cuSlot', 'Emplacement libre'));
-  }
-  col1.append(slots);
-  col1.append(h('p', 'cuHint', L('slot2') ? 'Les doublons ajoutent une étoile.' : 'Doublons : +2 éclats (« Grand album » : +1 étoile).'));
-  const grid = h('div', 'cuGrid');
-  for (const id of CARD_IDS) {
-    const cd = c.cards[id], el = cardEl(id, cd ? cd.stars : 0, { eq: c.eq.includes(id) });
-    if (cd) el.onclick = () => {
-      const k = c.eq.indexOf(id);
-      if (k >= 0) c.eq.splice(k, 1); else { if (c.eq.length >= n) c.eq.shift(); c.eq.push(id); }
-      change();
-    };
-    grid.append(el);
-  }
-  col1.append(grid);
-  box.append(col1);
+  // ----- cartes (cards-ui.js) -----
+  renderCards(box, { save: s, write: C.write, play: C.play, redraw: render, change });
   // ----- boutique -----
   const col2 = h('section', 'cuCol');
   if (L('shop')) {
