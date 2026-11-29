@@ -519,6 +519,26 @@ export function loadMonsterSheets(base = 'assets/sprites/monstres/') {
   })));
 }
 
+// Sacs peints (planche ChatGPT convertie) : 4 images par palier, de presque vide à prêt à craquer.
+export const BAG_SHEETS = { toile: [52, 60], cuir: [52, 60], soie: [52, 60], celeste: [52, 60], demon: [52, 60], void: [54, 59] };
+export function loadBagSheets(base = 'assets/sprites/sacs/') {
+  SPR.bags = SPR.bags || {};
+  return Promise.all(Object.entries(BAG_SHEETS).map(([id, [cw, ch]]) => new Promise(ok => {
+    const im = new Image();
+    im.onload = () => {
+      const frames = [];
+      for (let k = 0; k < 4; k++) {
+        const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+        c.getContext('2d').drawImage(im, k * cw, 0, cw, ch, 0, 0, cw, ch);
+        frames.push(c);
+      }
+      SPR.bags[id] = frames; ok(true);
+    };
+    im.onerror = () => ok(false);
+    im.src = `${base}${id}.png`;
+  })));
+}
+
 export function buildSprites() {
   if (SPR.ready) return SPR;
   SPR.heroes = {};
