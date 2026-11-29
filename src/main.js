@@ -1,13 +1,13 @@
 // Point d'entrée : boucle à pas fixe, entrées, interface (HUD, Atelier, bilan).
 import { ZONES, LEVELS, levelZone, ENEMIES, stageFor, TIERS, HEROES, HERO_ORDER, ALL_HEROES, ARENA, ULTS, TRIALS, CLASS_ULT_GOAL, computeStats, masteryBonus, mastered, nodeCost, bagMax, tierOf, tierRange } from './data.js';
 import { loadSave, writeSave, freshSave, exportSave, importSave } from './save.js';
-import { unlockAudio, play, setMuted, setTrack, unlockMusic } from './audio.js';
+import { unlockAudio, play, setMuted, setTrack, unlockMusic, hasTrack } from './audio.js';
 import { RARITIES } from './game.js';
 import { useUlt, ultReady, createWorld, startExpedition, startLair, enterArena, canEnterPortal, portalPos, update, dropHero, canDrop, selectHero, moveCam, centerCam, clampCam, pointerWorld, bagPos, LAYOUTS, LAYOUT_NAMES, dailyLayout } from './game.js';
 import { setHeroTints, setHeroSkins, setFxIntense, render, drawHero, drawBag, getMap, enemyIcon, enemyFrameIcon, enemyFrameCount, heroSheetsReady } from './render.js';
 import { HERO_SHEETS, TREE_ICONS, treeIcons, buildSprites as getSprites, SPR, portalSprite } from './sprites.js';
 import { NODES, NODE, BRANCHES, TREE_LABELS, CLASS_PAIRS } from './tree.js';
-import { gearOf, gearBonus, reserveSize, albumKey, rollItem } from './gear.js';
+import { gearOf, gearBonus, reserveSize, albumKey, rollItem, rarityWeights, RARITIES as GEAR_RARITIES } from './gear.js';
 import { curioOf, curioBonus, extraEvents, addCards, progressQuests, fillQuests, questText, REWARD_TEXT, dungeonZone, CARD_IDS } from './curio.js';
 import { initCurio, curioRefresh } from './curio-ui.js';
 import { initEpic, epicRefresh, recordRun, heroTints, applyVolumes, VERSION, JOURNAL, renderOptions } from './epic-ui.js';
@@ -15,6 +15,7 @@ import { initTitle, titleOpen, titleTrack, trackLoading } from './title.js';
 import { initBugReport, copyReport } from './bugreport.js';
 import { applyPets, petsOf, petsAfterRun, petSprite } from './pets.js';
 import { initPets, petsRefresh } from './pets-ui.js';
+import { rollTo, initTint, setBigText } from './numbers.js';
 import { initCompany, gearIconCanvas, showLoot, companyRefresh, gearSheetReady } from './company.js';
 let iconSheet = null;
 treeIcons.then(im => { iconSheet = im; if (im) renderTree(); });
@@ -56,6 +57,8 @@ const totalWins = () => Object.values(save.bosses || {}).reduce((t, v) => t + (v
 world.zone = curZone();
 world.stats = stats;
 setFxIntense(save.fxIntense);
+setBigText(save.bigText);
+initTint();
 
 function resize() {
   const r = app.getBoundingClientRect();
@@ -201,7 +204,27 @@ function renderWorld() {
     btn.disabled = true;
     btn.textContent = '🔒 ' + (wmSel > 0 && !(winsOf(LEVELS[wmSel - 1].id) > 0) ? `Bats ${levelZone(wmSel - 1).boss.name} (${LEVELS[wmSel - 1].name})` : 'Achète « Portail des Enfers » dans l\'arbre');
   }
-  info.append(h, bl, foes, dl, btn);
+  info.append(h, bl, foes, dl);
+  // besaces : raretés possibles dans ce niveau (courbe de rareté), une fois l'Armurerie achetée
+  if (save.level.armory > 0) {
+    const mythOk = winsOf('clairiere') >= 2 || totalWins() >= 3;
+    const w = rarityWeights({ zone: lv.zone, hard: !!lv.hard, mythic: true });
+    const box = document.createElement('div'); box.className = 'wmRar';
+    const t = document.createElement('div'); t.className = 'k'; t.textContent = 'Butin des besaces';
+    const row2 = document.createElement('div'); row2.className = 'chips';
+    w.forEach((v, i) => {
+      if (v <= 0 || i === 0) return;   // la commune prend le reste : inutile de l'afficher
+      const c = document.createElement('span'); c.className = 'chip' + (i === 4 && !mythOk ? ' off' : ''); c.style.setProperty('--r', GEAR_RARITIES[i].color);
+      c.textContent = GEAR_RARITIES[i].name + ' ' + (v >= 10 ? Math.round(v) : String(Math.round(v * 10) / 10).replace('.', ',')) + ' %';
+      if (i === 4 && !mythOk) c.title = 'Après 2 victoires contre un boss';
+      row2.append(c);
+    });
+    box.append(t, row2);
+    const nx = lv.zone < 1 ? 'Épiques à partir du Marais brumeux' : lv.zone < 3 ? 'Légendaires à partir des Cimes gelées' : !lv.hard ? 'Mythiques dans les niveaux II' : '';
+    if (nx) { const n = document.createElement('div'); n.className = 'nx'; n.textContent = nx; box.append(n); }
+    info.append(box);
+  }
+  info.append(btn);
 }
 function randOpen() { const l = LEVELS.map((_, i) => i).filter(levelOpen); return l[Math.floor(Math.random() * l.length)] || 0; }
 function goDungeon() {
@@ -266,6 +289,7 @@ function gearCtx() {
   const g = gearOf(save);
   return { lines: HERO_ORDER.filter(k => stats.heroes[k] > 0), charms: save.level.charm1 > 0,
     ilvl: Math.min(8, (save.maxTier || 0) + Math.min(4, totalWins()) + Math.floor(LV() / 4)), first: !g.firstDone,
+    zone: LEVELS[LV()].zone, hard: !!LEVELS[LV()].hard, gear: g,
     mythic: winsOf('clairiere') >= 2 || totalWins() >= 3, found: g.found || {} };
 }
 // Dans l'antre : pas de sac ni de mini-carte ; flèches seulement si la salle dépasse de l'écran.
@@ -312,7 +336,7 @@ function finishExpedition() {
   const r = world.run;
   const gained = r.tearGot + r.overflow + r.lair.got;
   save.expeditions++;
-  const record = save.expeditions > 1 && gained > save.best;
+  const record = save.expeditions > 1 && gained > save.best, prevBest = save.best;
   save.best = Math.max(save.best, gained);
   if (!r.lair.only) save.maxTier = Math.max(save.maxTier || 0, r.tier);
   const wasOpen = lairOpen(), zid = world.zone.id, base = ZONES[LEVELS[LV()].zone].id;
@@ -409,7 +433,8 @@ function finishExpedition() {
   $('resBetter').hidden = !better;
   $('resBetter').textContent = `+${better} % de dégâts par rapport à la dernière fois`;
   if (sum > 0) { save.lastDmg = sum; writeSave(save); }
-  $('resRecord').hidden = !record;
+  $('resRecord').hidden = true;
+  buildBreakdown(r, gained, prevBest);
   const can = NODES.filter(n => visible(n) && !n.soon && !lockedNow(n) && L(n.id) < capOf(n) && save.coins >= costOf(n, L(n.id))).length;
   $('resNews').textContent = (trialsDone.length ? `Épreuve réussie : ${trialsDone.map(id => NODE[id].name).join(', ')} débloqué ! ` : '') + (can ? `${can} compétence${can > 1 ? 's' : ''} à acheter !` : '');
   $('resNews').classList.toggle('trialWin', trialsDone.length > 0);
@@ -423,8 +448,11 @@ function finishExpedition() {
     $('back').focus();
     const t0 = performance.now(), el = $('resTotal');
     let lastTick = 0;
+    el.classList.remove('beat');
     const tick = now => {
-      const k = Math.max(0, Math.min(1, (now - t0) / 900)); el.textContent = '+' + fmt(Math.round(gained * (1 - Math.pow(1 - k, 3))));
+      const k = Math.max(0, Math.min(1, (now - t0) / 900)), shown = Math.round(gained * (1 - Math.pow(1 - k, 3)));
+      el.textContent = '+' + fmt(shown);
+      if (record && shown > prevBest && !el.classList.contains('beat')) { el.classList.add('beat'); $('resRecord').hidden = false; }
       if (gained > 0 && now - lastTick > 55 && k < 1) { lastTick = now; play('tick', { k }); }
       if (k < 1) requestAnimationFrame(tick); else if (gained > 0) { play(record ? 'gold' : 'buy'); el.classList.remove('land'); void el.offsetWidth; el.classList.add('land'); }
     };
@@ -432,6 +460,25 @@ function finishExpedition() {
   };
   // écran « Sers-toi ! » d'abord s'il y a des objets, puis le bilan
   setTimeout(() => { if (world.phase !== 'done') return; if (found.length) showLoot(found, showResult); else showResult(); }, world.mode === 'arena' ? 200 : 750);
+}
+// Détail du total au survol : d'où vient chaque pièce de l'expédition.
+function buildBreakdown(r, gained, prevBest) {
+  const box = $('resBreak'); box.innerHTML = '';
+  const line = (a, b, cls = '') => { const d = document.createElement('div'); d.className = 'rbLine ' + cls; const x = document.createElement('span'); x.textContent = a; const y = document.createElement('b'); y.className = 'num'; y.textContent = b; d.append(x, y); box.append(d); };
+  const relics = (r.relicsGot || []).reduce((t, o) => t + o.value, 0);
+  if (!r.lair.only) {
+    const tm = world.stats.tearMult || 1;
+    line('Pièces dans le sac', fmt(Math.round(r.bag)));
+    line('Palier ' + TIERS[r.tier || 0].name + (r.full ? ' + sac plein' : ''), '×' + String(+r.mult.toFixed(2)).replace('.', ','));
+    if (tm !== 1) line('Bonus de déchirure', '×' + String(+tm.toFixed(2)).replace('.', ','));
+    line('À rafler dans la déchirure', fmt(Math.round(r.tearTotal)), 'rbSub');
+    line('Raflé dans la déchirure', '+' + fmt(Math.round(Math.max(0, r.tearGot - relics))));
+    if (relics > 0) line('Trésors attrapés', '+' + fmt(Math.round(relics)));
+    if (r.overflow > 0) line('Surplus du sac plein', '+' + fmt(Math.round(r.overflow)));
+  }
+  if (r.lair.got > 0) line('Butin de l\'antre', '+' + fmt(Math.round(r.lair.got)));
+  line('Total', '+' + fmt(Math.round(gained)), 'tot');
+  if (prevBest > 0) line(gained > prevBest ? 'Ancien record' : 'Record à battre', fmt(Math.round(prevBest)), gained > prevBest ? 'rec' : 'rbSub');
 }
 // Épreuves d'ultime : on garde le meilleur essai ; réussie = l'ultime est débloqué.
 function checkTrials(r) {
@@ -455,6 +502,9 @@ function storeItems(items) {
     it.isNew = true;
     const key = albumKey(it);
     if (!g.found[key]) { g.found[key] = 1; it.albumNew = true; g.albumNews = (g.albumNews || 0) + 1; }
+    // tout premier légendaire (ou mythique) de la partie : grande annonce sur l'écran « Sers-toi ! »
+    if (it.rarity >= 4 && !g.firstMyth) { g.firstMyth = g.firstLeg = true; it.firstMyth = true; }
+    else if (it.rarity >= 3 && !g.firstLeg) { g.firstLeg = true; it.firstLeg = true; }
     if (g.inv.length < reserveSize(save.level)) { g.inv.push(it); g.news++; } else { it.recycled = true; g.shards += [1, 3, 8, 20, 50][it.rarity]; }
     out.push(it);
   }
@@ -508,6 +558,7 @@ const EVENT_HELP = {
   treasure: ['Gobelin des trésors !', 'Il est chargé d\'or : chaque coup lui fait perdre des pièces. Frappe-le le plus possible avant qu\'il ne file.', 'goblin'],
 };
 EVENT_HELP.portal = ['Le portail s\'ouvre !', 'Le vieux mage : « Ton sac a atteint la soie, alors le portail de l\'antre s\'est ouvert. Suis la flèche ♛ et clique sur le portail : le boss t\'attend, et la première victoire rapporte le triple. Plus tard, tu pourras y entrer directement depuis la case de la région, en bas à droite de l\'Atelier. »', 'portal'];
+EVENT_HELP.area = ['Une zone de chasse !', 'Le vieux mage : « Tu vois cet ovale en pointillés ? C\'est une zone de chasse. Les monstres y sont plus solides (PV ×2 par exemple), mais ils lâchent bien plus d\'or. Largue-y tes héros quand ils sont assez forts, ou évite-la au début. Passe le gant dessus pour revoir ce qu\'elle change. »', 'golem'];
 function eventIntro(kind) {
   save.eventsSeen = save.eventsSeen || {};
   const h = EVENT_HELP[kind];
@@ -585,7 +636,7 @@ function hud() {
   if (hudPrev.bag !== null && r.bag - hudPrev.bag >= 1) bump('bagBox', r.bag - hudPrev.bag);
   if (hudPrev.wallet === null || save.coins - hudPrev.wallet >= 1) hudPrev.wallet = save.coins;
   if (hudPrev.bag === null || r.bag - hudPrev.bag >= 1 || r.bag < hudPrev.bag) hudPrev.bag = r.bag;
-  $('wallet').textContent = fmt(save.coins);
+  rollTo($('wallet'), Math.floor(save.coins), fmt);
   const ar = world.mode === 'arena' && r.arena;
   const tier = world.phase === 'tear' ? r.tier : tierOf(r.bag, stats);
   const [lo, hi] = tierRange(tier, stats);
@@ -606,8 +657,13 @@ function hud() {
   $('zoneTxt').textContent = ar ? (ar.won ? 'Butin !' : world.zone.boss.lair) : world.phase === 'tear' ? 'Déchirure !' : `Expédition ${save.expeditions + 1} · ${world.zone.stage || world.zone.name}`;
   // « +N dans le sac » : ce que l'expédition a déjà rapporté
   const gain = ar ? r.lair.got : world.phase === 'tear' ? r.tearGot : r.bag;
-  const gtxt = '+' + fmt(gain) + (ar ? ' de butin' : world.phase === 'tear' ? ' raflées' : ' dans le sac');
-  if ($('runGain').textContent !== gtxt) { $('runGain').textContent = gtxt; $('runGain').classList.remove('pop'); void $('runGain').offsetWidth; $('runGain').classList.add('pop'); }
+  const gpost = ar ? ' de butin' : world.phase === 'tear' ? ' raflées' : ' dans le sac', gkey = fmt(gain) + gpost;
+  if (hudPrev.gain !== gkey) { hudPrev.gain = gkey; $('runGain').classList.remove('pop'); void $('runGain').offsetWidth; $('runGain').classList.add('pop'); }
+  rollTo($('runGain'), Math.floor(gain), fmt, { pre: '+', post: gpost, snapDown: true });
+  const real = ar ? r.lair.got : world.phase === 'tear' ? r.tearGot + (r.overflow || 0) : 0;
+  const beat = save.expeditions > 0 && save.best > 0 && real > save.best;
+  if (beat && !r.recordShown) { r.recordShown = true; play('gold'); const t = document.createElement('span'); t.className = 'hudRecord'; t.textContent = 'Record battu !'; const rg = $('runGain'); t.style.left = (rg.offsetLeft + rg.offsetWidth + 10) + 'px'; t.style.top = (rg.offsetTop - 3) + 'px'; rg.after(t); setTimeout(() => t.remove(), 2600); }
+  $('runGain').classList.toggle('beat', !!r.recordShown);
   // jauge du clic maintenu
   const ab = $('attrBox'), tear = world.phase === 'tear';
   ab.hidden = false; ab.classList.toggle('lock', !!r.focusLock); ab.classList.toggle('tear', tear);
@@ -702,7 +758,7 @@ function screenCount() {
 const G = 84, PAD = 90;
 const minX = Math.min(...NODES.map(n => n.x)), minY = Math.min(...NODES.map(n => n.y));
 const maxX = Math.max(...NODES.map(n => n.x)), maxY = Math.max(...NODES.map(n => n.y));
-let selected = 'root', hover = null;
+let selected = 'root', hover = null, pinned = null;   // pinned : fiche ouverte d'un tap (tactile)
 // nœuds déjà vus (pour l'étiquette « Nouveau ») ; une ancienne sauvegarde a tout vu
 const seen = new Set(save.seen || []);
 const mixDim = hex => { const v = parseInt(hex.slice(1), 16); const c = k => Math.round(((v >> k) & 255) * 0.42 + 20); return `rgb(${c(16)},${c(8)},${c(0)})`; };
@@ -770,7 +826,7 @@ function layoutUi() {
 }
 function renderTree() {
   layoutUi();
-  $('atelierWallet').textContent = fmt(save.coins);
+  rollTo($('atelierWallet'), Math.floor(save.coins), fmt);
   const lb = $('lairBtn'), open = lairOpen();
   lb.disabled = !open;
   const z = curZone();
@@ -851,9 +907,11 @@ function renderTree() {
       if (trialOn(n)) b.append(Object.assign(document.createElement('span'), { className: 'trialTag', textContent: `${Math.floor(save.trials[n.id])}/${TRIALS[n.id].goal}` }));
     }
     // un clic achète (comme une caisse enregistreuse) ; survol ou clic montrent la fiche
-    b.onclick = () => { selected = n.id; if (!tz && afford) buy(n); else renderTree(); };
-    b.onmouseenter = () => { hover = n.id; renderInfo(); if (!seen.has(n.id)) { seen.add(n.id); save.seen = [...seen]; writeSave(save); b.querySelector('.newTag')?.remove(); } };
-    b.onmouseleave = () => { hover = null; renderInfo(); };
+    // la fiche n'apparaît qu'au survol (souris) ou après un tap (tactile, refermée d'un tap ailleurs)
+    const markSeen = () => { if (!seen.has(n.id)) { seen.add(n.id); save.seen = [...seen]; writeSave(save); b.querySelector('.newTag')?.remove(); } };
+    b.onclick = () => { selected = n.id; if (lastPointer !== 'mouse') { pinned = n.id; markSeen(); } if (!tz && afford) buy(n); else renderTree(); };
+    b.onpointerenter = e => { if (e.pointerType !== 'mouse') return; hover = n.id; renderInfo(); markSeen(); };
+    b.onpointerleave = e => { if (e.pointerType !== 'mouse') return; hover = null; renderInfo(); };
     inner.append(b);
   }
   renderInfo();
@@ -862,9 +920,12 @@ function renderTree() {
 }
 
 function renderInfo() {
-  const n = NODE[hover || selected] || NODE.root;
+  const box = $('info'), n = NODE[hover || pinned];
+  // fondu : on garde le contenu pendant que la fiche s'efface
+  box.classList.toggle('show', !!n); $('infoLink').classList.toggle('show', !!n);
+  if (!n) return;
+  box.innerHTML = '';
   const lv = L(n.id), isMax = lv >= n.max;
-  const box = $('info'); box.innerHTML = '';
   queueMicrotask(() => placeInfo(n));
   if (visible(n)) { const ic = nodeIcon(n); ic.className = 'infoIco'; box.append(ic); }
   box.style.setProperty('--c', colorOf(n));
@@ -949,6 +1010,12 @@ function placeInfo(n) {
   x = Math.max(8, x);
   const y = Math.max(8, Math.min(r.top - w.top - 10, w.height - box.offsetHeight - 8));
   box.style.left = x + 'px'; box.style.top = y + 'px';
+  // petit trait qui relie la fiche à son icône
+  const ln = $('infoLink'), right = x > r.left - w.left;
+  const a = right ? r.right - w.left : x + bw, b = right ? x : r.left - w.left;
+  const cy = Math.max(y + 12, Math.min(r.top - w.top + r.height / 2, y + box.offsetHeight - 12));
+  ln.style.left = Math.min(a, b) + 'px'; ln.style.width = Math.max(0, Math.abs(b - a)) + 'px'; ln.style.top = cy - 1 + 'px';
+  ln.style.setProperty('--c', colorOf(n)); ln.classList.toggle('flip', !right);
 }
 
 function buy(n) {
@@ -1127,6 +1194,7 @@ addEventListener('keydown', e => {
   if ($('atelier').hidden || titleOpen() || !$('result').hidden || e.target.closest && e.target.closest('input,textarea')) return;
   if (e.code === 'KeyM') { e.preventDefault(); if ($('worldMap').hidden) openWorld(); else $('worldMap').hidden = true; }
   else if (e.code === 'Escape' && !$('worldMap').hidden) $('worldMap').hidden = true;
+  else if (e.code === 'Escape' && (hover || pinned)) { hover = pinned = null; renderInfo(); }
 });
 // Tab : grande mini-carte pendant l'expédition
 addEventListener('keydown', e => { if (e.code === 'Tab' && playing() && world.mode === 'map') { e.preventDefault(); mm.classList.toggle('big'); } });
@@ -1139,7 +1207,7 @@ addEventListener('keydown', e => {
 let resetArmed = 0;
 $('reset').onclick = () => {
   if (Date.now() - resetArmed < 3000) {
-    save = freshSave(); seen.clear(); writeSave(save); selected = 'root'; stats = calcStats(); renderTree();
+    save = freshSave(); seen.clear(); writeSave(save); selected = 'root'; pinned = hover = null; stats = calcStats(); renderTree();
     $('reset').textContent = 'Recommencer à zéro';
   } else {
     resetArmed = Date.now(); $('reset').textContent = 'Clique encore pour tout effacer';
@@ -1150,12 +1218,20 @@ $('reset').onclick = () => {
 // Musique du moment : Atelier, expédition, ou boss dans son antre.
 // musique d'expédition : propre à l'ambiance quand elle en a une (matin, minuit), sinon le thème commun
 // les régions qui ont leur propre morceau (niveau normal et niveau II)
-const REGION_TRACKS = { marais: 'marais' };
-const stageTrack = () => REGION_TRACKS[((world.zone && world.zone.id) || '').replace(/2$/, '')] || ({ matin: 'matin', minuit: 'minuit' }[world.stage && world.stage.id] || 'expedition');
+// Une musique par région (morceaux Suno de Mathis) ; au niveau II, la version nuit si elle existe.
+const regionOf = () => ((world.zone && world.zone.id) || '').replace(/2$/, '');
+const stageTrack = () => {
+  const zid = (world.zone && world.zone.id) || '', reg = regionOf();
+  if (/2$/.test(zid) && hasTrack(reg + '_nuit')) return reg + '_nuit';
+  if (reg !== 'clairiere' && hasTrack(reg)) return reg;
+  return { matin: 'matin', minuit: 'minuit' }[world.stage && world.stage.id] || 'expedition';
+};
+// Antres : le thème du boss s'il existe, sinon « Rage des démons » ; donjons : leur thème.
+const arenaTrack = () => world.zone && world.zone.dungeon ? (hasTrack('donjon') ? 'donjon' : 'boss') : hasTrack('boss_' + regionOf()) ? 'boss_' + regionOf() : 'boss';
 function musicFor() {
   if (titleOpen()) return titleTrack();
-  if (world.phase === 'expedition') return world.mode === 'arena' ? 'boss' : stageTrack();
-  if (world.phase === 'done' && world.mode === 'arena') return 'boss';
+  if (world.phase === 'expedition') return world.mode === 'arena' ? arenaTrack() : stageTrack();
+  if (world.phase === 'done' && world.mode === 'arena') return arenaTrack();
   if (world.phase === 'tear') return stageTrack();
   return 'atelier';
 }
@@ -1178,7 +1254,7 @@ function frame(now) {
   }
   render(g, world, dpr);
   hud();
-  setTrack(musicFor());
+  { const m = musicFor(); setTrack(m); if (m && !titleOpen()) { const hd = save.heard || (save.heard = {}); if (!hd[m]) hd[m] = 1; } }
   drawMinimap();
   requestAnimationFrame(frame);
 }
@@ -1202,7 +1278,11 @@ let treeZoom = 1;
   });
   addEventListener('pointerup', () => { if (drag && drag.moved) { sc.classList.remove('drag'); suppressClick = true; setTimeout(() => { suppressClick = false; }, 0); } drag = null; });
   sc.addEventListener('click', e => { if (suppressClick) { e.stopPropagation(); e.preventDefault(); } }, true);
-  sc.addEventListener('scroll', () => placeInfo(NODE[hover || selected] || NODE.root));
+  sc.addEventListener('scroll', () => { const n = NODE[hover || pinned]; if (n) placeInfo(n); });
+  // un tap ou un clic hors d'une compétence referme la fiche
+  sc.addEventListener('click', e => { if (!e.target.closest('[data-id]') && pinned) { pinned = null; renderInfo(); } });
+  // clic droit dans l'arbre : ferme la fiche
+  sc.addEventListener('contextmenu', e => { e.preventDefault(); if (hover || pinned) { hover = pinned = null; renderInfo(); } });
   sc.addEventListener('wheel', e => {
     e.preventDefault();
     const r = sc.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
@@ -1212,7 +1292,8 @@ let treeZoom = 1;
     sc.scrollLeft = wx * treeZoom - mx; sc.scrollTop = wy * treeZoom - my;
   }, { passive: false });
 })();
-let suppressClick = false;
+let suppressClick = false, lastPointer = 'mouse';
+addEventListener('pointerdown', e => { lastPointer = e.pointerType; }, true);
 
 function centerTree() {
   const sc = $('treeScroll'), q = pos(NODE.root);
@@ -1242,6 +1323,8 @@ initEpic({ get save() { return save; }, write: () => writeSave(save), fmt, enemy
   onChange: () => { stats = calcStats(); renderTree(); } });
 initPets({ get save() { return save; }, write: () => writeSave(save), play, onChange: () => { stats = calcStats(); } });
 trackLoading([heroSheetsReady, gearSheetReady, treeIcons, document.fonts && document.fonts.ready,
+  // chiffres lisibles : chargés d'avance pour que le canevas (gains, dégâts) les ait tout de suite
+  document.fonts && Promise.all([400, 500, 600, 700].map(w => document.fonts.load(`${w} 16px 'Chiffres SSF'`, '0').catch(() => null))),
   new Promise(ok => { const im = new Image(); im.onload = im.onerror = ok; im.src = 'assets/logo.png'; })]);
 initTitle({ get save() { return save; }, world, fmt, version: VERSION, journal: JOURNAL, renderOptions, click: () => { unlockAudio(); unlockMusic(); play('click'); } });
 gearSheetReady.then(() => renderTree());

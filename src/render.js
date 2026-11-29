@@ -2,7 +2,7 @@
 import { RARITIES as GEAR_RARITIES } from './gear.js';
 import { TIERS, ENEMIES, ARENA, bagMax, tierOf, tierRange } from './data.js';
 const UI_FONT = "'Silkscreen', 'Pixelify Sans', monospace";
-import { bagPos, canDrop, gloveRadius, attractionActive, focusActive, FOCUS_R, portalPos, RARITIES } from './game.js';
+import { bagPos, canDrop, gloveRadius, attractionActive, focusActive, FOCUS_R, portalPos, RARITIES, pointerWorld, areaAt } from './game.js';
 
 import { petSprite, treatSprite, accSprite, ACCESSORIES, PET_RARITIES, SPECIES } from './pets.js';
 import { buildSprites, loadHeroSheets, loadMonsterSheets, bagSprite, buildMap, portalSprite, regionArtReady, regionArtCount } from './sprites.js';
@@ -224,10 +224,10 @@ export function drawEnemy(g, e, t, px = 3) {
 function bossExtras(g, e, t, px, w, h) {
   if (!e.woke && !e.fake && e.nap) {   // compte à rebours du réveil : frappe fort tant qu'il dort (dégâts ×2)
     const left = Math.max(0, e.nap - (e.age || 0)), y = Math.round(e.y + h / 2 + 34);   // sous le boss : la bannière de l'antre occupe le haut
-    g.font = `800 ${left < 3 ? 26 + 6 * (1 - (left % 1)) : 20}px 'Pixelify Sans', monospace`; g.textAlign = 'center'; g.lineJoin = 'round';
+    g.font = `800 ${left < 3 ? 26 + 6 * (1 - (left % 1)) : 20}px 'Chiffres SSF', 'Pixelify Sans', monospace`; g.textAlign = 'center'; g.lineJoin = 'round';
     const txt = left < 3 ? String(Math.ceil(left)) : 'Réveil dans ' + Math.ceil(left) + ' s';
     g.strokeStyle = '#24161e'; g.lineWidth = 5; g.strokeText(txt, e.x, y); g.fillStyle = '#ffe14a'; g.fillText(txt, e.x, y);
-    g.font = `700 12px 'Pixelify Sans', monospace`; g.lineWidth = 4;
+    g.font = `700 12px 'Chiffres SSF', 'Pixelify Sans', monospace`; g.lineWidth = 4;
     g.strokeText('il dort : dégâts ×2', e.x, y + 18); g.fillStyle = '#e8eef8'; g.fillText('il dort : dégâts ×2', e.x, y + 18);
     const bw = 90, bx = Math.round(e.x - bw / 2), by = y + 26;
     g.fillStyle = '#24161e'; g.fillRect(bx - 2, by - 2, bw + 4, 8); g.fillStyle = '#ffe14a'; g.fillRect(bx, by, Math.round(bw * left / e.nap), 4);
@@ -739,7 +739,7 @@ export function render(g, world, dpr) {
   for (const tx of world.texts) {
     g.globalAlpha = Math.min(1, tx.life * 3);
     const sc = tx.dmg ? 1 + Math.max(0, 0.6 - tx.pop * 6) : 1;
-    g.font = `800 ${Math.round(tx.size * sc)}px 'Pixelify Sans', system-ui, sans-serif`;
+    g.font = `800 ${Math.round(tx.size * sc)}px 'Chiffres SSF', 'Pixelify Sans', system-ui, sans-serif`;
     if (tx.box) { // coup critique : chiffre dans une étiquette rouge cernée
       const bw = g.measureText(tx.text).width + 12, bh = tx.size * sc + 4;
       g.fillStyle = '#10140d'; g.fillRect(Math.round(tx.x - bw / 2 - 2), Math.round(tx.y - bh + 4), Math.round(bw + 4), Math.round(bh + 4));
@@ -767,7 +767,7 @@ export function render(g, world, dpr) {
   if (cb.t > 0 && cb.n >= 3 && world.pointer.inside) {
     const sc = 1 + Math.max(0, cb.t - 0.9) * 2;
     g.globalAlpha = Math.min(1, cb.t * 2);
-    g.font = `800 ${Math.round(18 * sc)}px 'Pixelify Sans', monospace`; g.textAlign = 'left';
+    g.font = `800 ${Math.round(18 * sc)}px 'Chiffres SSF', 'Pixelify Sans', monospace`; g.textAlign = 'left';
     g.strokeStyle = '#24161e'; g.lineWidth = 4;
     const txt = `×${cb.n}`;
     g.strokeText(txt, world.pointer.x + 22, world.pointer.y - 18); g.fillStyle = cb.n >= 20 ? '#ff9a3c' : '#ffd246'; g.fillText(txt, world.pointer.x + 22, world.pointer.y - 18);
@@ -900,14 +900,25 @@ function nightMask(g, world, t, camX, camY, fill) {
 }
 
 // Lieux nommés de la région : cercle pointillé au sol et nom en lettres pâles.
+// Zones de chasse : un ovale en pointillés, son nom et ce qu'elle change (monstres plus solides, plus d'or).
+// Sous le gant, la zone s'éclaire et une ligne explique en clair.
 function drawAreas(g, world, t) {
+  const pw = world.pointer && world.pointer.inside ? pointerWorld(world) : null, hov = pw && areaAt(world, pw.x, pw.y);
   for (const a of (world.zone && world.zone.areaList) || []) {
-    g.strokeStyle = 'rgba(255,240,200,.22)'; g.lineWidth = 3; g.setLineDash([10, 12]); g.lineDashOffset = -t * 6;
+    const on = a === hov, num = v => String(v).replace('.', ',');
+    if (on) { g.fillStyle = 'rgba(255,210,90,.06)'; g.beginPath(); g.ellipse(a.x, a.y, a.r, a.r / 1.4, 0, 0, 7); g.fill(); }
+    g.strokeStyle = on ? 'rgba(255,214,110,.55)' : 'rgba(255,240,200,.22)'; g.lineWidth = 3; g.setLineDash([10, 12]); g.lineDashOffset = -t * 6;
     g.beginPath(); g.ellipse(a.x, a.y, a.r, a.r / 1.4, 0, 0, 7); g.stroke(); g.setLineDash([]);
-    g.font = `400 18px ${UI_FONT}`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(36,22,30,.5)';
-    const ty = a.y - a.r / 1.4 + 22; g.strokeText(a.name.toUpperCase(), a.x, ty); g.fillStyle = 'rgba(255,240,200,.55)'; g.fillText(a.name.toUpperCase(), a.x, ty);
-    g.font = `400 12px ${UI_FONT}`; const sub = `PV ×${String(a.hp).replace('.', ',')} · butin ×${String(a.gold).replace('.', ',')}`;
-    g.strokeText(sub, a.x, ty + 16); g.fillText(sub, a.x, ty + 16);
+    g.font = `400 18px ${UI_FONT}`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(36,22,30,.6)';
+    const ty = a.y - a.r / 1.4 + 22, al = on ? .95 : .6;
+    g.strokeText(a.name.toUpperCase(), a.x, ty); g.fillStyle = `rgba(255,240,200,${al})`; g.fillText(a.name.toUpperCase(), a.x, ty);
+    g.font = `400 12px ${UI_FONT}`;
+    const s1 = `Monstres ×${num(a.hp)} plus solides`, s2 = `  ·  or ×${num(a.gold)}`, w1 = g.measureText(s1).width, w2 = g.measureText(s2).width, x0 = a.x - (w1 + w2) / 2;
+    g.textAlign = 'left';
+    g.strokeText(s1, x0, ty + 16); g.fillStyle = `rgba(255,170,140,${al})`; g.fillText(s1, x0, ty + 16);
+    g.strokeText(s2, x0 + w1, ty + 16); g.fillStyle = `rgba(255,214,90,${al})`; g.fillText(s2, x0 + w1, ty + 16);
+    g.textAlign = 'center';
+    if (on) { const s3 = 'Zone de chasse : plus dur, mais plus riche'; g.strokeText(s3, a.x, ty + 32); g.fillStyle = 'rgba(255,240,200,.8)'; g.fillText(s3, a.x, ty + 32); }
   }
 }
 
@@ -953,14 +964,14 @@ function drawPortal(g, world, t, px) {
   }
   g.restore();
   g.drawImage(spr.c, x0, y0, W, H);
-  g.font = `800 15px 'Pixelify Sans', monospace`; g.textAlign = 'center'; g.lineJoin = 'round';
+  g.font = `800 15px 'Chiffres SSF', 'Pixelify Sans', monospace`; g.textAlign = 'center'; g.lineJoin = 'round';
   const label = r && r.lair.done ? 'Portail refermé' : open ? world.zone.boss.lair : 'Portail scellé';
   g.strokeStyle = '#24161e'; g.lineWidth = 4; g.strokeText(label, p.x, y0 - 8);
   g.fillStyle = open ? pal.label : '#c8b8b0'; g.fillText(label, p.x, y0 - 8);
   if (r && !open && !r.lair.done && !r.lair.dungeon) {   // portail scellé : on dit comment l'ouvrir
     const can = r.lair.canOpen && world.stats.tiers > ARENA.unlockTier;
     const sub = !r.lair.canOpen ? 'Achète « Seigneur des Enfers »' : can ? `Remplis le sac jusqu'au palier ${TIERS[ARENA.unlockTier].name.replace(' enchantée', '')}` : 'Achète « Soie enchantée » dans l\'arbre';
-    g.font = `700 12px 'Pixelify Sans', system-ui, sans-serif`; g.strokeText(sub, p.x, y0 + H + 16); g.fillStyle = '#e8d8c8'; g.fillText(sub, p.x, y0 + H + 16);
+    g.font = `700 12px 'Chiffres SSF', 'Pixelify Sans', system-ui, sans-serif`; g.strokeText(sub, p.x, y0 + H + 16); g.fillStyle = '#e8d8c8'; g.fillText(sub, p.x, y0 + H + 16);
     if (can) {   // jauge : où en est le sac par rapport au palier voulu
       const goal = tierRange(ARENA.unlockTier, world.stats)[0], k2 = Math.max(0, Math.min(1, r.bag / goal));
       const bw = 96, bx = Math.round(p.x - bw / 2), by = Math.round(y0 + H + 24);
@@ -968,7 +979,7 @@ function drawPortal(g, world, t, px) {
       g.fillStyle = TIERS[ARENA.unlockTier].color; g.fillRect(bx, by, Math.round(bw * k2), 4);
     }
   }
-  if (open) { const sub = 'clique pour entrer'; g.font = `700 12px 'Pixelify Sans', system-ui, sans-serif`; g.strokeText(sub, p.x, y0 + H + 16); g.fillStyle = '#fff2c8'; g.fillText(sub, p.x, y0 + H + 16); }
+  if (open) { const sub = 'clique pour entrer'; g.font = `700 12px 'Chiffres SSF', 'Pixelify Sans', system-ui, sans-serif`; g.strokeText(sub, p.x, y0 + H + 16); g.fillStyle = '#fff2c8'; g.fillText(sub, p.x, y0 + H + 16); }
 }
 
 function drawBraziers(g, map, t, px) {
@@ -1179,7 +1190,7 @@ function drawRelics(g, world, relics, t, px) {
     g.font = `400 13px ${UI_FONT}`;
     const rn = RARITIES[o.rar].name.toUpperCase();
     g.strokeStyle = '#10140d'; g.lineWidth = 4; g.strokeText(rn, x, y - S / 2 - 8); g.fillStyle = col; g.fillText(rn, x, y - S / 2 - 8);
-    g.font = `500 14px 'Pixelify Sans', monospace`;
+    g.font = `500 14px 'Chiffres SSF', 'Pixelify Sans', monospace`;
     g.strokeText(o.name, x, y + S / 2 + 16); g.fillStyle = '#f4ecd2'; g.fillText(o.name, x, y + S / 2 + 16);
   }
 }

@@ -165,7 +165,7 @@ const RAW = [
  ['charm1','refine',-4,3,'Emplacement de charme','equip','g_ring','unlock',1,'Chaque lignée peut porter un charme',1],
  ['charm2','charm1',-4,4,'Deuxième charme','equip','g_moon','unlock',1,'Un deuxième emplacement de charme par lignée',1],
  ['looks','charm2',-5,4,'Garde-robe','equip','helmet','unlock',1,'Change l\'apparence de tes héros',0],
- ['chest','armory',-5,1,'Coffre de l\'armurier','equip','g_satchel','up',3,'+10 places dans la réserve d\'équipement par niveau',1],
+ ['chest','armory',-5,1,'Coffre de l\'armurier','equip','g_satchel','up',3,'+20 places dans la réserve d\'équipement par niveau',1],
  ['recycle','refine',-5,2,'Recyclage','equip','g_shard','unlock',1,'Recycle les objets en trop contre du minerai pour l\'affinage',1],
  ['blessed','recycle',-5,3,'Affinage béni','equip','g_shard','up',5,'+4 % de chance de réussite de l\'affinage par niveau',1],
 
