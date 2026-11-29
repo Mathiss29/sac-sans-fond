@@ -315,7 +315,7 @@ function finishExpedition() {
   const r = world.run;
   const gained = r.tearGot + r.overflow + r.lair.got;
   save.expeditions++;
-  const record = save.expeditions > 1 && gained > save.best;
+  const record = save.expeditions > 1 && gained > save.best, prevBest = save.best;
   save.best = Math.max(save.best, gained);
   if (!r.lair.only) save.maxTier = Math.max(save.maxTier || 0, r.tier);
   const wasOpen = lairOpen(), zid = world.zone.id, base = ZONES[LEVELS[LV()].zone].id;
@@ -412,7 +412,8 @@ function finishExpedition() {
   $('resBetter').hidden = !better;
   $('resBetter').textContent = `+${better} % de dégâts par rapport à la dernière fois`;
   if (sum > 0) { save.lastDmg = sum; writeSave(save); }
-  $('resRecord').hidden = !record;
+  $('resRecord').hidden = true;
+  buildBreakdown(r, gained, prevBest);
   const can = NODES.filter(n => visible(n) && !n.soon && !lockedNow(n) && L(n.id) < capOf(n) && save.coins >= costOf(n, L(n.id))).length;
   $('resNews').textContent = (trialsDone.length ? `Épreuve réussie : ${trialsDone.map(id => NODE[id].name).join(', ')} débloqué ! ` : '') + (can ? `${can} compétence${can > 1 ? 's' : ''} à acheter !` : '');
   $('resNews').classList.toggle('trialWin', trialsDone.length > 0);
@@ -426,8 +427,11 @@ function finishExpedition() {
     $('back').focus();
     const t0 = performance.now(), el = $('resTotal');
     let lastTick = 0;
+    el.classList.remove('beat');
     const tick = now => {
-      const k = Math.max(0, Math.min(1, (now - t0) / 900)); el.textContent = '+' + fmt(Math.round(gained * (1 - Math.pow(1 - k, 3))));
+      const k = Math.max(0, Math.min(1, (now - t0) / 900)), shown = Math.round(gained * (1 - Math.pow(1 - k, 3)));
+      el.textContent = '+' + fmt(shown);
+      if (record && shown > prevBest && !el.classList.contains('beat')) { el.classList.add('beat'); $('resRecord').hidden = false; }
       if (gained > 0 && now - lastTick > 55 && k < 1) { lastTick = now; play('tick', { k }); }
       if (k < 1) requestAnimationFrame(tick); else if (gained > 0) { play(record ? 'gold' : 'buy'); el.classList.remove('land'); void el.offsetWidth; el.classList.add('land'); }
     };
@@ -435,6 +439,25 @@ function finishExpedition() {
   };
   // écran « Sers-toi ! » d'abord s'il y a des objets, puis le bilan
   setTimeout(() => { if (world.phase !== 'done') return; if (found.length) showLoot(found, showResult); else showResult(); }, world.mode === 'arena' ? 200 : 750);
+}
+// Détail du total au survol : d'où vient chaque pièce de l'expédition.
+function buildBreakdown(r, gained, prevBest) {
+  const box = $('resBreak'); box.innerHTML = '';
+  const line = (a, b, cls = '') => { const d = document.createElement('div'); d.className = 'rbLine ' + cls; const x = document.createElement('span'); x.textContent = a; const y = document.createElement('b'); y.className = 'num'; y.textContent = b; d.append(x, y); box.append(d); };
+  const relics = (r.relicsGot || []).reduce((t, o) => t + o.value, 0);
+  if (!r.lair.only) {
+    const tm = world.stats.tearMult || 1;
+    line('Pièces dans le sac', fmt(Math.round(r.bag)));
+    line('Palier ' + TIERS[r.tier || 0].name + (r.full ? ' + sac plein' : ''), '×' + String(+r.mult.toFixed(2)).replace('.', ','));
+    if (tm !== 1) line('Bonus de déchirure', '×' + String(+tm.toFixed(2)).replace('.', ','));
+    line('À rafler dans la déchirure', fmt(Math.round(r.tearTotal)), 'rbSub');
+    line('Raflé dans la déchirure', '+' + fmt(Math.round(Math.max(0, r.tearGot - relics))));
+    if (relics > 0) line('Trésors attrapés', '+' + fmt(Math.round(relics)));
+    if (r.overflow > 0) line('Surplus du sac plein', '+' + fmt(Math.round(r.overflow)));
+  }
+  if (r.lair.got > 0) line('Butin de l\'antre', '+' + fmt(Math.round(r.lair.got)));
+  line('Total', '+' + fmt(Math.round(gained)), 'tot');
+  if (prevBest > 0) line(gained > prevBest ? 'Ancien record' : 'Record à battre', fmt(Math.round(prevBest)), gained > prevBest ? 'rec' : 'rbSub');
 }
 // Épreuves d'ultime : on garde le meilleur essai ; réussie = l'ultime est débloqué.
 function checkTrials(r) {
@@ -612,6 +635,10 @@ function hud() {
   const gpost = ar ? ' de butin' : world.phase === 'tear' ? ' raflées' : ' dans le sac', gkey = fmt(gain) + gpost;
   if (hudPrev.gain !== gkey) { hudPrev.gain = gkey; $('runGain').classList.remove('pop'); void $('runGain').offsetWidth; $('runGain').classList.add('pop'); }
   rollTo($('runGain'), Math.floor(gain), fmt, { pre: '+', post: gpost, snapDown: true });
+  const real = ar ? r.lair.got : world.phase === 'tear' ? r.tearGot + (r.overflow || 0) : 0;
+  const beat = save.expeditions > 0 && save.best > 0 && real > save.best;
+  if (beat && !r.recordShown) { r.recordShown = true; play('gold'); const t = document.createElement('span'); t.className = 'hudRecord'; t.textContent = 'Record battu !'; const rg = $('runGain'); t.style.left = (rg.offsetLeft + rg.offsetWidth + 10) + 'px'; t.style.top = (rg.offsetTop - 3) + 'px'; rg.after(t); setTimeout(() => t.remove(), 2600); }
+  $('runGain').classList.toggle('beat', !!r.recordShown);
   // jauge du clic maintenu
   const ab = $('attrBox'), tear = world.phase === 'tear';
   ab.hidden = false; ab.classList.toggle('lock', !!r.focusLock); ab.classList.toggle('tear', tear);
