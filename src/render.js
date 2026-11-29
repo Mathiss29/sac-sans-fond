@@ -1025,7 +1025,7 @@ function drawProps(g, world, map, list, t, px, front) {
     const e = p.e;
     if (p.x + e.w / 2 < cx0 || p.x - e.w / 2 > cx1 || p.y < cy0 || p.y - e.h > cy1) continue;
     let hide = false;
-    if (front && p.kind === 'tree') {
+    if (front && (p.kind === 'tree' || p.kind === 'pillar')) {
       const inside = (x, y) => x > p.x - e.w * 0.45 && x < p.x + e.w * 0.45 && y > p.y - e.h && y < p.y - 2;
       if (ptr && inside(ptr.x, ptr.y)) hide = true;
       for (let i = 0; !hide && i < world.heroes.length; i++) { const u = world.heroes[i]; if (inside(u.x / px, u.y / px)) hide = true; }
@@ -1033,7 +1033,7 @@ function drawProps(g, world, map, list, t, px, front) {
     }
     p.a += ((hide ? 0.4 : 1) - p.a) * 0.15;
     // balancement : le haut bouge d'un pixel d'art, le milieu d'un demi, le pied reste fixe
-    const amp = p.kind === 'tree' ? 1.4 : p.kind === 'bush' ? 0.8 : 1, sw = Math.sin(t * (p.kind === 'flower' ? 2.2 : 1.3) + p.ph) * amp * (0.5 + wind);
+    const amp = p.kind === 'tree' ? 1.4 : p.kind === 'bush' ? 0.8 : p.kind === 'pillar' || p.kind === 'block' ? 0 : 1, sw = Math.sin(t * (p.kind === 'flower' ? 2.2 : 1.3) + p.ph) * amp * (0.5 + wind);
     const bands = [[0, 0.35, 1], [0.35, 0.7, 0.5], [0.7, 1, 0]];
     g.globalAlpha = p.a;
     for (const [a, b, k] of bands) {

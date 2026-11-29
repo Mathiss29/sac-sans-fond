@@ -1108,3 +1108,11 @@ body span.nDown { color: #ff7a6a; }
 .rbLine.rbSub { color: #9aa088; } .rbLine.rbSub b { color: #c9c1a0; }
 .rbLine.tot { border-top: 1px dashed #4d5643; margin-top: 3px; padding-top: 5px; color: #ffcf4a; }
 .rbLine.rec, .rbLine.rec b { color: #ffd246; }
+
+/* Décors peints : fond de l'Atelier (derrière l'arbre) et carte du monde (images ChatGPT converties en pixel art) */
+#treeWrap { isolation: isolate; }
+#treeWrap::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; image-rendering: pixelated;
+  background: radial-gradient(ellipse 60% 62% at 50% 48%, rgba(12,14,9,.55) 0%, rgba(12,14,9,.25) 70%, rgba(12,14,9,0) 100%), url(assets/sprites/monde/atelier.png) center / cover no-repeat; }
+#treeWrap::after { display: none; }
+#wmPath { aspect-ratio: 3 / 2; image-rendering: pixelated; background: url(assets/sprites/monde/carte.png) center / 100% 100% no-repeat, #1a2014; }
+#wmPath .wmNode .wmName { background: rgba(18,14,10,.72); padding: 1px 5px; border-radius: 2px; }

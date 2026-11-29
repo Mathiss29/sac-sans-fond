@@ -669,11 +669,11 @@ export function buildMeadow(w, h, zone, seed = 7) {
     trees.push([Math.round(x), Math.round(y), 6 + Math.floor(rnd() * 5)]);
   }
   trees.sort((a, b) => a[1] - b[1]);
-  if (art && art.by.tree) {   // région peinte : un arbre sur trois (ils sont bien plus grands), des buissons entre eux
+  if (art && (art.by.tall || art.by.low)) {   // région peinte : un arbre sur trois (ils sont bien plus grands), des buissons entre eux
     for (const [x, y, r] of trees) {
       const v = rnd();
-      if (v < 0.3) live(art.by.tree, x, y + r, rnd, 'tree', props);
-      else if (v < 0.48 && art.by.bush) live(art.by.bush, x, y + r, rnd, 'bush', props);
+      if (v < 0.3 && art.by.tall) live(art.by.tall, x, y + r, rnd, 'tree', props);
+      else if (v < 0.48 && art.by.low) live(art.by.low, x, y + r, rnd, 'bush', props);
     }
   } else for (const [x, y, r] of trees) tree(g, x, y, r, zone.tree, rnd);
   return c;
@@ -721,9 +721,20 @@ function tree(g, x, y, r, col, rnd) {
 // kinds : rôle de chaque élément de la planche, dans l'ordre de lecture.
 const PAINTED_REGIONS = {
   clairiere: ['tree', 'tree', 'tree', 'tree', 'tree', 'bush', 'bush', 'bush', 'rock', 'rock', 'rock', 'stump', 'flower', 'flower', 'flower', 'landmark'],
+  marais: ['tree', 'tree', 'tree', 'tree', 'tree', 'bush', 'skip', 'skip', 'rock', 'rock', 'rock', 'stump', 'flower', 'flower', 'landmark'],
+  automne: ['tree', 'tree', 'tree', 'tree', 'tree', 'bush', 'bush', 'bush', 'stump', 'rock', 'rock', 'rock', 'flower', 'landmark', 'stump', 'stump'],
+  gel: ['tree', 'tree', 'tree', 'rock', 'rock', 'block', 'block', 'block', 'landmark', 'stump', 'bush', 'bush'],
+  desert: ['pillar', 'pillar', 'block', 'tree', 'tree', 'rock', 'rock', 'rock', 'stump', 'landmark', 'stump', 'flower'],
+  grotte: ['block', 'block', 'block', 'block', 'pillar', 'pillar', 'pillar', 'rock', 'rock', 'flower', 'landmark', 'stump'],
+  lumi: ['tree', 'tree', 'tree', 'tree', 'tree', 'tree', 'bush', 'flower', 'rock', 'rock', 'landmark'],
+  enfers: ['rock', 'rock', 'rock', 'pillar', 'pillar', 'stump', 'stump', 'stump', 'landmark', 'landmark'],
+  ciel: ['tree', 'tree', 'tree', 'stump', 'stump', 'landmark', 'landmark', 'bush', 'bush', 'bush', 'rock', 'rock', 'landmark'],
+  neant: ['rock', 'skip', 'rock', 'skip', 'skip', 'rock', 'tree', 'tree', 'block', 'landmark', 'pillar', 'pillar', 'stump', 'stump', 'stump'],
 };
+// pillar : grand élément raide (stalagmite, colonne, arbre calciné) qui passe devant comme un arbre sans bouger au vent ;
+// block : pareil, à la place d'un buisson (amas de cristaux…).
 // Textures en plus (eau des étangs, terre des chemins), quand la région les a.
-const PAINTED_TEXTURES = { clairiere: ['eau', 'chemin'] };
+const PAINTED_TEXTURES = Object.fromEntries(Object.keys(PAINTED_REGIONS).map(id => [id, ['eau', 'chemin']]));
 const REGION_ART = {};
 export const regionArtReady = Promise.all(Object.entries(PAINTED_REGIONS).map(([id, kinds]) => {
   const img = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
@@ -733,7 +744,9 @@ export const regionArtReady = Promise.all(Object.entries(PAINTED_REGIONS).map(([
     tex.includes('eau') ? img(base + 'eau.png') : null, tex.includes('chemin') ? img(base + 'chemin.png') : null]).then(([sol, atlas, meta, eau, chemin]) => {
     if (!sol || !atlas || !meta) return;
     const by = {};
-    meta.forEach(([x, y, w, h], i) => { const k = kinds[i] || 'rock'; (by[k] = by[k] || []).push({ x, y, w, h }); });
+    meta.forEach(([x, y, w, h], i) => { const k = kinds[i] || 'rock'; (by[k] = by[k] || []).push({ x, y, w, h, k }); });
+    by.tall = [...(by.tree || []), ...(by.pillar || [])]; by.low = [...(by.bush || []), ...(by.block || [])];
+    if (!by.tall.length) delete by.tall; if (!by.low.length) delete by.low;
     REGION_ART[id] = { sol, atlas, by, eau, chemin };
   });
 }));
@@ -745,7 +758,7 @@ export function buildMap(w, h, zone, seed = 11) {
   // élément animé (arbre, buisson, fleur) : dessiné à chaque image par render.js, pour qu'il bouge au vent
   const live = (list, x, y, rnd, kind, out) => {
     const e = list[Math.floor(rnd() * list.length)];
-    out.push({ e, x: Math.round(x), y: Math.round(y), flip: rnd() < 0.5, kind, ph: rnd() * 6.28, a: 1 });
+    out.push({ e, x: Math.round(x), y: Math.round(y), flip: rnd() < 0.5, kind: e.k === 'pillar' || e.k === 'block' ? e.k : kind, ph: rnd() * 6.28, a: 1 });
   };
   const put = (g, list, x, y, rnd, flip = rnd() < 0.5) => {   // élément peint posé par le pied (bas-centre)
     const e = list[Math.floor(rnd() * list.length)];
@@ -942,11 +955,11 @@ export function buildMap(w, h, zone, seed = 11) {
     tryTree(x, y);
   }
   trees.sort((a, b) => a[1] - b[1]);
-  if (art && art.by.tree) {   // région peinte : un arbre sur trois (ils sont bien plus grands), des buissons entre eux
+  if (art && (art.by.tall || art.by.low)) {   // région peinte : un arbre sur trois (ils sont bien plus grands), des buissons entre eux
     for (const [x, y, r] of trees) {
       const v = rnd();
-      if (v < 0.3) live(art.by.tree, x, y + r, rnd, 'tree', props);
-      else if (v < 0.48 && art.by.bush) live(art.by.bush, x, y + r, rnd, 'bush', props);
+      if (v < 0.3 && art.by.tall) live(art.by.tall, x, y + r, rnd, 'tree', props);
+      else if (v < 0.48 && art.by.low) live(art.by.low, x, y + r, rnd, 'bush', props);
     }
   } else for (const [x, y, r] of trees) tree(g, x, y, r, zone.tree, rnd);
 
