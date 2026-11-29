@@ -43,7 +43,7 @@
     <button class="edge" data-dir="left" aria-label="Aller vers la gauche">◀</button>
     <button class="edge" data-dir="right" aria-label="Aller vers la droite">▶</button>
     <canvas id="minimap" aria-label="Carte de la région"></canvas>
-    <button class="ghost mute" id="muteRun" type="button">🔊</button>
+    <button class="ghost mute" id="muteRun" type="button"><i class="ui-ico" style="--i:16"></i></button>
   </div>
   <div id="hint" hidden>Clique pour larguer tes archers · Passe le gant sur les pièces</div>
   <div id="banner"></div>
@@ -58,10 +58,10 @@
         <button class="tab" type="button" disabled title="Bientôt">Livre d'aventure</button>
       </nav>
       <div class="topRight">
-        <button class="ghost worldBtn" id="worldBtn" type="button" title="Carte du monde (M)">🗺 Carte</button>
-        <span class="chip small" id="runsChip">Expéditions : 0</span>
-        <button class="ghost" id="bugBtn" type="button" title="Copie un rapport à coller sur Discord">🐞 Bug</button>
-        <button class="ghost mute" type="button">🔊</button>
+        <button class="ghost worldBtn" id="worldBtn" type="button" title="Carte du monde (M)"><i class="ui-ico" style="--i:13"></i>Carte</button>
+        <span class="chip small" id="runsChip" title="Expéditions"><i class="ui-ico" style="--i:14"></i><span id="runsTxt">0</span></span>
+        <button class="ghost" id="bugBtn" type="button" title="Copie un rapport à coller sur Discord"><i class="ui-ico" style="--i:15"></i><span class="sr">Bug</span></button>
+        <button class="ghost mute" type="button"><i class="ui-ico" style="--i:16"></i></button>
       </div>
     </header>
     <div id="treeWrap">
@@ -79,7 +79,7 @@
         <button class="ghost" id="reset">Recommencer à zéro</button>
         <p class="hintTxt">Clique une compétence pour l'acheter<br>Glisse pour voir, molette pour zoomer</p>
       </div>
-      <button class="btn playBtn" id="go">Partir en expédition</button>
+      <button class="btn playBtn" id="go"><i class="ui-ico big" style="--i:18"></i>Partir en expédition</button>
       <button class="zoneCard" id="lairBtn" type="button">
         <span class="zoneName" id="zoneName">Clairière</span>
         <span class="zoneBoss" id="zoneBoss">Antre du Brasier</span>

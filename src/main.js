@@ -8,7 +8,11 @@ import { setHeroTints, setHeroSkins, setFxIntense, render, drawHero, drawBag, ge
 import { HERO_SHEETS, TREE_ICONS, treeIcons, buildSprites as getSprites, SPR, portalSprite } from './sprites.js';
 import { NODES, NODE, BRANCHES, TREE_LABELS, CLASS_PAIRS } from './tree.js';
 import { gearOf, gearBonus, reserveSize, albumKey, rollItem, rarityWeights, RARITIES as GEAR_RARITIES } from './gear.js';
-import { curioOf, curioBonus, extraEvents, addCards, progressQuests, fillQuests, questText, REWARD_TEXT, dungeonZone, CARD_IDS, cardReward } from './curio.js';
+import { curioOf, curioBonus, addCards, CARD_IDS, cardReward } from './curio.js';
+import { shopBonus, shopRunMods, endRun as shopEndRun } from './shop.js';
+import { questsOf, progressQuests, fillBoard, questText, rewardText, dungeonZone, dungeonShards } from './quests.js';
+import { initShop, shopRefresh } from './shop-ui.js';
+import { initQuests, questsRefresh } from './quests-ui.js';
 import { initCurio, curioRefresh } from './curio-ui.js';
 import { showCardReveal } from './cards-ui.js';
 import { CARDS, CARD_RARITIES } from './cards.js';
@@ -31,13 +35,14 @@ const PORTIER_BONUS = 1.25;   // succès « Portier » : butin des boss quand le
 function calcStats() {
   setHeroTints(heroTints(save));
   for (const k in heroIcons) delete heroIcons[k];
-  const gb = curioBonus(save, masteryBonus(save, gearBonus(save.gear, save.level)));
+  const gb = shopBonus(save, curioBonus(save, masteryBonus(save, gearBonus(save.gear, save.level))));
   const s = computeStats(save.level, gb);
   // cartes : effets de jeu (lus par game.js), gemmes et besaces
   s.cardFx = gb.cardFx || {};
   if (s.cardFx.gems) s.gemMult = (s.gemMult || 1) * (1 + s.cardFx.gems / 100);
   if (s.cardFx.pouch) s.dropMult = (s.dropMult || 1) * (1 + s.cardFx.pouch / 100);
-  s.eventCount += extraEvents(save);
+  const sm = shopRunMods(save);   // potions et appâts de la boutique
+  s.eventCount += sm.events; s.bait = sm.bait; s.mvpSure = sm.mvp;
   applyPets(s, save); s.petsOn = petsOf(save).list.some(p => p.stage > 0);
   if (save.portier) s.bossGold = (s.bossGold || 1) * PORTIER_BONUS;   // succès « Portier » : les 10 portails ouverts
   s.clsUltCount = save.clsUlt || {};
@@ -234,8 +239,15 @@ function renderWorld() {
   info.append(btn);
 }
 function randOpen() { const l = LEVELS.map((_, i) => i).filter(levelOpen); return l[Math.floor(Math.random() * l.length)] || 0; }
+// tableau des quêtes : la moitié dans le niveau choisi, le reste au hasard parmi les niveaux ouverts
+const boardLevel = () => (Math.random() < 0.5 && levelOpen(LV()) ? LV() : randOpen());
+// le portail de ce niveau est-il encore scellé ? (quête « Portail scellé »)
+function questCtx(lv) {
+  const z = LEVELS[lv];
+  return { sealed: !((save.bosses || {})[z.id] > 0) && !(save.lairs || {})[z.id] && !(z.id === 'clairiere' && save.lairOpen) && !(ZONES[z.zone] && ZONES[z.zone].demon && !save.level.demonLord) && save.level.tierSoie > 0 };
+}
 function goDungeon() {
-  const c = curioOf(save);
+  const c = questsOf(save);
   if (!(c.keys > 0)) return;
   c.keys--; writeSave(save);
   wipe(() => {
@@ -352,24 +364,31 @@ function finishExpedition() {
   const unlocked = !wasOpen && lairOpen();
   const lairWait = !lairOpen() && world.zone.demon && (save.lairs || {})[zid];
   // objets trouvés : rangés dans la réserve (ceux qui ne rentrent pas sont recyclés en éclats)
-  // Curiosités : cartes trouvées, donjon, quêtes ; les potions sont bues
+  // Curiosités : cartes trouvées ; donjon, quêtes ; les potions et appâts de la boutique sont consommés
   const extra = [], gc = gearCtx(), news = [];
+  // carte à donner : celle que choisit l'album (cards.js)
+  const cardFor = () => cardReward(save);
+  const Q = questsOf(save);
   if (r.lair.dungeon && r.bossKilled) {
-    curioOf(save).dungeons++;
-    if (gc) for (let i = 0; i < 2; i++) extra.push(rollItem(gc, 0, Math.random, 1));
-    const pool = Object.keys(world.zone.spawn); (r.cards = r.cards || []).push(pool[Math.floor(Math.random() * pool.length)]);
-    gearOf(save).shards += 20 + 5 * LV();
+    Q.dungeons++;
+    if (gc) { extra.push(rollItem(gc, 0, Math.random, 2)); extra.push(rollItem(gc, 0, Math.random, 1)); }
+    if (L('cabinet')) (r.cards = r.cards || []).push(cardFor(Object.keys(world.zone.spawn)));
+    gearOf(save).shards += dungeonShards(LV());
   }
-  const qDone = save.curio ? progressQuests(save, { zone: world.zone.dungeon ? null : world.zone.id, kills: r.kills, events: r.eventsGot || 0, tier: r.tier || 0, gained, boss: r.bossKilled && !world.zone.dungeon, lairOnly: r.lair.only, portal: !!r.lair.openedNow }) : [];
+  const qDone = progressQuests(save, { level: world.zone.dungeon ? null : world.zone.id, killsBy: r.killsBy, eliteKills: r.eliteKills, goldKills: r.goldKills,
+    events: r.eventsGot || 0, tier: r.tier || 0, gained, boss: r.bossKilled && !world.zone.dungeon, lairOnly: r.lair.only, portal: !!r.lair.openedNow });
   for (const q of qDone) {
-    news.push(['Quête accomplie', questText(q) + ' → ' + REWARD_TEXT[q.reward], '#e7d3a1']);
-    if (q.reward === 'shards') gearOf(save).shards += 15 + 5 * q.lv;
-    else if (q.reward === 'key') curioOf(save).keys++;
-    else if (q.reward === 'card') (r.cards = r.cards || []).push(cardReward(save));
-    else if (q.reward === 'gear' && gc) extra.push(rollItem(gc, 0, Math.random, 1));
+    const got = [];
+    for (const rw of q.rewards || []) {
+      if (rw.t === 'shards') { gearOf(save).shards += rw.n; got.push(rewardText(rw)); }
+      else if (rw.t === 'key') { if (Math.random() < rw.p) { Q.keys++; got.push('une clé de donjon'); } }
+      else if (rw.t === 'card' && L('cabinet')) { (r.cards = r.cards || []).push(cardFor()); got.push('une carte'); }
+      else if (rw.t === 'gear' && gc) { extra.push(rollItem(gc, 0, Math.random, rw.r || 1)); got.push(rewardText(rw).toLowerCase()); }
+    }
+    news.push(['Quête accomplie : ' + q.name, questText(q) + (got.length ? ' → ' + got.join(', ') : ''), '#e7d3a1']);
   }
   const cardsGot = r.cards && r.cards.length && L('cabinet') ? addCards(save, r.cards, gearOf) : [];
-  if (save.curio) { save.curio.active = []; fillQuests(save, randOpen()); }
+  shopEndRun(save); fillBoard(save, boardLevel, questCtx);
   const found = storeItems([...(r.items || []), ...extra]);
   const firstWin = r.bossKilled && !world.zone.dungeon && winsOf(zid) === 1;
   news.push(...petsAfterRun(save, r, { bossFirst: firstWin, zoneId: zid, hard: /2$/.test(zid), dungeon: !!world.zone.dungeon, zonesOpen: LEVELS.filter((_, i) => levelOpen(i)).map(l => ZONES[l.zone].id) }));
@@ -419,7 +438,7 @@ function finishExpedition() {
   $('resGot').textContent = r.lair.only ? fmt(r.lair.got) : `${fmt(r.tearGot)} / ${fmt(r.tearTotal)}`;
   // objectif suivant
   const bossDone = ((save.bosses || {})[world.zone.id] || 0) > 0;
-  $('resGoal').textContent = world.zone.dungeon ? `Clés de donjon restantes : ${curioOf(save).keys}` : lairOpen() && !bossDone ? `${world.zone.boss.name} t'attend dans son antre !`
+  $('resGoal').textContent = world.zone.dungeon ? `Clés de donjon restantes : ${questsOf(save).keys}` : lairOpen() && !bossDone ? `${world.zone.boss.name} t'attend dans son antre !`
     : tier < stats.tiers - 1 ? `Prochain palier : ${TIERS[tier + 1].name}` : 'Sac au palier maximal !';
   // dégâts par héros, à gauche
   const dmg = r.dmg || {}, types = ALL_HEROES.filter(k => dmg[k] > 0);
@@ -525,7 +544,7 @@ function toAtelierNow() {
   world.phase = 'idle'; world.run = null; world.heroes = []; world.coins = [];
   stats = calcStats(); world.stats = stats;
   $('result').hidden = true; $('atelier').hidden = false;
-  renderTree(); companyRefresh(); curioRefresh(); epicRefresh(); petsRefresh();
+  renderTree(); companyRefresh(); curioRefresh(); shopRefresh(); questsRefresh(); epicRefresh(); petsRefresh();
   focusCheapest();
 }
 // En revenant au bilan : la vue se pose sur la compétence achetable la moins chère, qui clignote.
@@ -542,7 +561,7 @@ function focusCheapest() {
 // Son : coupé ou non, mémorisé dans la sauvegarde.
 function refreshMute() {
   setMuted(!!save.muted);
-  document.querySelectorAll('.mute').forEach(b => { b.textContent = save.muted ? '🔇' : '🔊'; b.setAttribute('aria-label', save.muted ? 'Remettre le son' : 'Couper le son'); });
+  document.querySelectorAll('.mute').forEach(b => { b.querySelector('.ui-ico')?.style.setProperty('--i', save.muted ? 17 : 16); b.setAttribute('aria-label', save.muted ? 'Remettre le son' : 'Couper le son'); });
 }
 document.querySelectorAll('.mute').forEach(b => b.addEventListener('click', () => { unlockAudio(); save.muted = !save.muted; writeSave(save); refreshMute(); }));
 window.addEventListener('pointerdown', () => { unlockAudio(); unlockMusic(); });
@@ -840,7 +859,7 @@ function renderTree() {
   $('zoneName').textContent = z.levelName;
   $('zoneBoss').textContent = (open ? '♛ ' : '🔒 ') + z.boss.lair;
   document.querySelector('#lairBtn').style.setProperty('--zc', z.boss.color || '#ff9a46');
-  $('runsChip').textContent = `Expéditions : ${save.expeditions}`;
+  $('runsTxt').textContent = String(save.expeditions); $('runsChip').title = `Expéditions : ${save.expeditions}`;
   const need = TIERS[ARENA.unlockTier], rec = Math.min(zoneRecord(), ARENA.unlockTier);
   const demonWait = z.demon && !L('demonLord');
   lb.title = open ? `Affronter ${z.boss.name} directement` : !demonWait && !L('tierSoie') ? 'Achète « Soie enchantée » (branche du sac) dans l\'arbre, puis remplis le sac jusqu\'à ce palier pendant une expédition ici' : demonWait ? 'Achète « Seigneur des Enfers » dans l\'arbre pour ouvrir son antre' : `Remplis le sac jusqu'au palier « ${need.name} » pendant une expédition ici : le portail s'ouvre aussitôt`;
@@ -1321,6 +1340,10 @@ initCompany({ get save() { return save; }, write: () => writeSave(save), fmt, he
 initCurio({ get save() { return save; }, write: () => writeSave(save), fmt, play, enemyIcon, gearCtx, goDungeon, open: () => randOpen(),
   onChange: () => { stats = calcStats(); renderTree(); },
   storeAndShow: items => { const f = storeItems(items.filter(Boolean)); writeSave(save); if (f.length) showLoot(f, () => { companyRefresh(); }); } });
+initShop({ get save() { return save; }, write: () => writeSave(save), fmt, play, enemyIcon, enemyFrame: enemyFrameIcon, families: () => LEVELS[LV()].families || {},
+  onChange: () => { stats = calcStats(); renderTree(); } });
+initQuests({ get save() { return save; }, write: () => writeSave(save), fmt, play, enemyIcon, goDungeon, fill: () => fillBoard(save, boardLevel, questCtx),
+  levelName: () => LEVELS[LV()].name, levelIndex: LV, onChange: () => { stats = calcStats(); renderTree(); } });
 applyVolumes(save);
 initBugReport({ get save() { return save; }, world, fmt, version: VERSION });
 $('bugBtn').addEventListener('click', e => copyReport(e.currentTarget));
