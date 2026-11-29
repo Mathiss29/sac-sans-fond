@@ -83,7 +83,7 @@ export function startExpedition(world, stats, zone, lair = {}, stage = STAGES[0]
       tearT: 0, tearTotal: 0, tearGot: 0, shake: 0, mult: 1, tier: 0,
       lair: { open: !!lair.open, first: !!lair.first, canOpen: !!lair.canOpen, openedNow: false, done: false, got: 0, only: false, dungeon: !!lair.dungeon }, arena: null,
       happenings: planEvents(stats), eventsGot: 0,
-      cnt: { kills: 0, slowed: 0, knocked: 0, auraT: 0 }, areasSeen: {}, mvpAt: zone.families && zone.families.mvp && Math.random() < 0.35 ? stats.duration * rnd(0.2, 0.8) : -1, ult: Object.fromEntries(ALL_HEROES.map(k => [k, 0.5])), hymnT: 0, reinforced: false,
+      cnt: { kills: 0, slowed: 0, knocked: 0, auraT: 0 }, areasSeen: {}, mvpAt: zone.families && zone.families.mvp && (stats.mvpSure || Math.random() < 0.35) ? stats.duration * rnd(0.2, 0.8) : -1, ult: Object.fromEntries(ALL_HEROES.map(k => [k, 0.5])), hymnT: 0, reinforced: false,
     },
   });
   const b = bagPos(world);
@@ -541,7 +541,14 @@ function spawnPack(world, anywhere = false) {
   // familles spéciales selon l'avancée : roi, boursouflé, soigneur, bandit
   const fam = world.zone.families || {}, rf = Math.random();
   let special = null;
-  if (fam.king && rf < 0.06) special = 'king'; else if (fam.puffer && rf < 0.13) special = 'puffer'; else if (fam.healer && rf < 0.19) special = 'healer'; else if (fam.bandit && rf < 0.24) special = 'bandit';
+  // appâts de la boutique (stats.bait) : une famille vient plus souvent
+  const bait = (world.stats && world.stats.bait) || {};
+  let acc = 0;
+  for (const [k, p] of [['king', 0.06], ['puffer', 0.07], ['healer', 0.06], ['bandit', 0.05]]) {
+    if (!fam[k]) continue;
+    acc += p * (bait[k] || 1);
+    if (rf < acc) { special = k; break; }
+  }
   const { mapW, mapH } = world, bag = bagPos(world);
   let x, y;
   for (let k = 0; k < 14; k++) {
@@ -748,6 +755,8 @@ function keepPouches(world) {
 function killEnemy(world, e) {
   e.dead = true;
   world.run.kills++;
+  if (e.elite) world.run.eliteKills = (world.run.eliteKills || 0) + 1;
+  if (e.gold) world.run.goldKills = (world.run.goldKills || 0) + 1;
   if (!e.boss && !e.fake && world.mode === 'map' && onScreen(world, e.x, e.y)) {
     const dl = world.deaths || (world.deaths = []);
     if (dl.length < 40) dl.push({ x: e.x, y: e.y, type: e.type, def: e.def, elite: e.elite, gold: e.gold, event: e.event, ph: e.ph, face: Math.cos(e.a) > 0.2 ? 1 : -1, t: 0.45, life: 0.45 });
