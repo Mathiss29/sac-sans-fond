@@ -153,7 +153,7 @@ const RAW = [
 
  // Curiosités : vers le haut depuis Bardes ×2 (étape 5, encore verrouillée)
  ['cabinet','bard2',-7,-1,'Cabinet de curiosités','curio','e_mimic','unlock',1,'Débloque les cartes : elles tombent des ennemis et s\'équipent avant l\'expédition',0],
- ['slot','cabinet',-7,-2,'Emplacement de carte','curio','runebag','up',3,'+1 carte équipée par niveau',0],
+ ['slot','cabinet',-7,-2,'Emplacement de carte','curio','runebag','up',4,'+1 carte équipée par niveau',0],
  ['shop','cabinet',-8,-1,'Boutique','curio','e_goblin','major',1,'Avant chaque expédition, achète une potion ou un appât',0],
 
  // Classes : les 3 exemplaires fusionnent en un héros plus fort (rang 2), puis rang 3 au bout de la lignée
@@ -192,7 +192,7 @@ const RAW = [
  ['cozyNest','bigNest',-6,-4,'Nid douillet','recolte','p_ferret','up',2,'Les familiers grandissent 50 % plus vite par niveau',0],
 
  // Curiosités : cartes, boutique, quêtes, donjons
- ['slot2','slot',-7,-3,'Grand album','curio','runebag','unlock',1,'Les doublons de cartes les font monter d\'une étoile',0],
+ ['slot2','slot',-7,-3,'Grand album','curio','runebag','unlock',1,'Les cartes peuvent monter jusqu\'à 5 étoiles (3 sans l\'album)',0],
  ['quests','slot2',-7,-4,'Quêtes','curio','coinclock','major',1,'Une quête à la fois, à remplir pendant les expéditions, contre équipement, cartes ou clés',0],
  ['dungeon','quests',-7,-5,'Donjons','curio','d_skull','unlock',1,'Une clé de donjon = une tentative de 2 min contre un mini-boss au gros butin',0],
  ['quest2','quests',-8,-4,'Quête de plus','curio','coinclock','up',2,'+1 quête active par niveau',0],
@@ -485,8 +485,8 @@ const SPEC = {
   eliteLoot: [60000, 1, () => 'Couronne d\'or sur chaque élite, besace 1 fois sur 4'],
   // Lot D : curiosités
   cabinet: [6000, 1, () => 'Les ennemis lâchent parfois des cartes (onglet Curiosités)'],
-  slot: [15000, 3, l => `${1 + l} cartes équipées`],
-  slot2: [30000, 1, () => 'Les doublons ajoutent une étoile (5 au plus)'],
+  slot: [15000, 4, l => `${1 + l} cartes équipées`],
+  slot2: [30000, 1, () => 'Les cartes montent jusqu\'à 5 étoiles'],
   shop: [10000, 1, () => 'Onglet Boutique : une potion et un appât par expédition'],
   shelf: [12000, 2.5, l => `${3 + l} articles en boutique`],
   relics: [40000, 1, () => '2 reliques posées dans la vitrine'],

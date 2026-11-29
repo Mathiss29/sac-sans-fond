@@ -8,13 +8,14 @@ import { setHeroTints, setHeroSkins, setFxIntense, render, drawHero, drawBag, ge
 import { HERO_SHEETS, TREE_ICONS, treeIcons, buildSprites as getSprites, SPR, portalSprite } from './sprites.js';
 import { NODES, NODE, BRANCHES, TREE_LABELS, CLASS_PAIRS } from './tree.js';
 import { gearOf, gearBonus, reserveSize, albumKey, rollItem, rarityWeights, RARITIES as GEAR_RARITIES } from './gear.js';
-import * as Curio from './curio.js';
-import { curioBonus, addCards, CARD_IDS } from './curio.js';
+import { curioOf, curioBonus, addCards, CARD_IDS, cardReward } from './curio.js';
 import { shopBonus, shopRunMods, endRun as shopEndRun } from './shop.js';
 import { questsOf, progressQuests, fillBoard, questText, rewardText, dungeonZone, dungeonShards } from './quests.js';
 import { initShop, shopRefresh } from './shop-ui.js';
 import { initQuests, questsRefresh } from './quests-ui.js';
 import { initCurio, curioRefresh } from './curio-ui.js';
+import { showCardReveal } from './cards-ui.js';
+import { CARDS, CARD_RARITIES } from './cards.js';
 import { initEpic, epicRefresh, recordRun, heroTints, applyVolumes, VERSION, JOURNAL, renderOptions } from './epic-ui.js';
 import { initTitle, titleOpen, titleTrack, trackLoading } from './title.js';
 import { initBugReport, copyReport } from './bugreport.js';
@@ -34,7 +35,12 @@ const PORTIER_BONUS = 1.25;   // succès « Portier » : butin des boss quand le
 function calcStats() {
   setHeroTints(heroTints(save));
   for (const k in heroIcons) delete heroIcons[k];
-  const s = computeStats(save.level, shopBonus(save, curioBonus(save, masteryBonus(save, gearBonus(save.gear, save.level)))));
+  const gb = shopBonus(save, curioBonus(save, masteryBonus(save, gearBonus(save.gear, save.level))));
+  const s = computeStats(save.level, gb);
+  // cartes : effets de jeu (lus par game.js), gemmes et besaces
+  s.cardFx = gb.cardFx || {};
+  if (s.cardFx.gems) s.gemMult = (s.gemMult || 1) * (1 + s.cardFx.gems / 100);
+  if (s.cardFx.pouch) s.dropMult = (s.dropMult || 1) * (1 + s.cardFx.pouch / 100);
   const sm = shopRunMods(save);   // potions et appâts de la boutique
   s.eventCount += sm.events; s.bait = sm.bait; s.mvpSure = sm.mvp;
   applyPets(s, save); s.petsOn = petsOf(save).list.some(p => p.stage > 0);
@@ -360,9 +366,8 @@ function finishExpedition() {
   // objets trouvés : rangés dans la réserve (ceux qui ne rentrent pas sont recyclés en éclats)
   // Curiosités : cartes trouvées ; donjon, quêtes ; les potions et appâts de la boutique sont consommés
   const extra = [], gc = gearCtx(), news = [];
-  // carte à donner : celle que choisit l'album s'il sait le faire, sinon une carte pas encore trouvée
-  const cardFor = pool => Curio.cardReward ? Curio.cardReward(save) : (pool && pool.length ? pool[Math.floor(Math.random() * pool.length)]
-    : CARD_IDS.filter(id => !((save.curio || {}).cards || {})[id])[0] || CARD_IDS[Math.floor(Math.random() * CARD_IDS.length)]);
+  // carte à donner : celle que choisit l'album (cards.js)
+  const cardFor = () => cardReward(save);
   const Q = questsOf(save);
   if (r.lair.dungeon && r.bossKilled) {
     Q.dungeons++;
@@ -410,7 +415,7 @@ function finishExpedition() {
   if (lairWait) rows.push([world.zone.boss.lair, 'demande « Seigneur des Enfers »', '#ff7a5a']);
   if (r.bossKilled && winsOf(zid) === 1 && LV() + 1 < LEVELS.length) rows.push(['Nouveau niveau', LEVELS[LV() + 1].name + (levelOpen(LV() + 1) ? ' ouvert !' : ' (portail des Enfers requis)'), '#9fe07a']);
   if (found.length) rows.push(['Besaces d\'équipement', String(found.length), '#c07aff']);
-  for (const c of cardsGot) rows.push(['Carte : ' + ENEMIES[c.id].name, c.isNew ? 'nouvelle !' : c.up ? `${c.stars} ★` : '+2 éclats', '#e7d3a1']);
+  for (const c of cardsGot) rows.push(['Carte : ' + CARDS[c.id].name, c.shinyNow ? 'brillante !' : c.isNew ? (c.shiny ? 'nouvelle, brillante !' : 'nouvelle !') : c.up ? `${c.stars} ★` : c.copy ? `copie ${c.copies} / ${c.need}` : `+${c.shards} éclats`, CARD_RARITIES[CARDS[c.id].rarity].color]);
   if (r.lair.dungeon) rows.push([world.zone.boss.lair, r.bossKilled ? 'pillé : 2 besaces, une carte, des éclats' : 'raté…', '#c8a2ff']);
   rows.push(...news);
   for (const o of r.relicsGot || []) rows.push([`${o.name} (${RARITIES[o.rar].name})`, '+' + fmt(o.value), RARITIES[o.rar].color]);
@@ -480,7 +485,7 @@ function finishExpedition() {
     el.textContent = '+0'; requestAnimationFrame(tick);
   };
   // écran « Sers-toi ! » d'abord s'il y a des objets, puis le bilan
-  setTimeout(() => { if (world.phase !== 'done') return; if (found.length) showLoot(found, showResult); else showResult(); }, world.mode === 'arena' ? 200 : 750);
+  setTimeout(() => { if (world.phase !== 'done') return; const cardsThen = () => showCardReveal(cardsGot, { play }, showResult); if (found.length) showLoot(found, cardsThen); else cardsThen(); }, world.mode === 'arena' ? 200 : 750);
 }
 // Détail du total au survol : d'où vient chaque pièce de l'expédition.
 function buildBreakdown(r, gained, prevBest) {
