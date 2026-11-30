@@ -22,7 +22,7 @@ import { initBugReport, copyReport } from './bugreport.js';
 import { applyPets, petsOf, petsAfterRun, petSprite } from './pets.js';
 import { initPets, petsRefresh } from './pets-ui.js';
 import { rollTo, initTint, setBigText } from './numbers.js';
-import { rebirthBonus, rebirthZoneMods, rebirthLuck, rebornCount, reborn, roman, awakeOpen, awakeZone, awakeWin } from './rebirth.js';
+import { rebirthBonus, rebirthZoneMods, rebirthLuck, rebornCount, reborn, roman, awakeOpen, awakeZone, awakeWin, canRebirth, soulsFor, AWAKE } from './rebirth.js';
 import { initRebirth, rebirthRefresh } from './rebirth-ui.js';
 import { initCompany, gearIconCanvas, showLoot, companyRefresh, gearSheetReady, showView } from './company.js';
 let iconSheet = null;
@@ -675,6 +675,18 @@ function bump(id, delta) {
   box.append(el); setTimeout(() => el.remove(), 1100);
   floats[id] = { el, v: delta, t: now };
 }
+// Compteur d'âmes pendant l'expédition (après une renaissance, ou dès qu'on peut renaître) : âmes en poche et ce que rapporterait une renaissance
+let soulT = 0;
+function soulHud(r) {
+  const box = $('soulBox'), on = rebornCount(save) > 0 || canRebirth(save);
+  box.hidden = !on; if (!on) return;
+  const now = performance.now(); if (now - soulT < 500) return; soulT = now;
+  $('soulTxt').textContent = String((save.rebirth && save.rebirth.souls) || 0);
+  const next = $('soulNext');
+  if (world.zone.awake) next.textContent = `+${(save.rebirth || {}).awakeWon ? AWAKE.again : AWAKE.first} si elle tombe`;
+  else if (canRebirth(save)) next.textContent = `+${soulsFor({ ...save, best: Math.max(save.best || 0, r.bag || 0) })} en renaissant`;
+  else next.textContent = 'renaissance au Néant II';
+}
 function hud() {
   const r = world.run;
   if (!r || (world.phase !== 'expedition' && world.phase !== 'tear')) { hudPrev.wallet = hudPrev.bag = null; return; }
@@ -683,6 +695,7 @@ function hud() {
   if (hudPrev.wallet === null || save.coins - hudPrev.wallet >= 1) hudPrev.wallet = save.coins;
   if (hudPrev.bag === null || r.bag - hudPrev.bag >= 1 || r.bag < hudPrev.bag) hudPrev.bag = r.bag;
   rollTo($('wallet'), Math.floor(save.coins), fmt);
+  soulHud(r);
   const ar = world.mode === 'arena' && r.arena;
   const tier = world.phase === 'tear' ? r.tier : tierOf(r.bag, stats);
   const [lo, hi] = tierRange(tier, stats);
@@ -1273,7 +1286,7 @@ const stageTrack = () => {
   return { matin: 'matin', minuit: 'minuit' }[world.stage && world.stage.id] || 'expedition';
 };
 // Antres : le thème du boss s'il existe, sinon « Rage des démons » ; donjons : leur thème.
-const arenaTrack = () => world.zone && world.zone.awake ? 'boss' : world.zone && world.zone.dungeon ? (hasTrack('donjon') ? 'donjon' : 'boss') : hasTrack('boss_' + regionOf()) ? 'boss_' + regionOf() : 'boss';
+const arenaTrack = () => world.zone && world.zone.awake ? (hasTrack('eveil') ? 'eveil' : 'boss') : world.zone && world.zone.dungeon ? (hasTrack('donjon') ? 'donjon' : 'boss') : hasTrack('boss_' + regionOf()) ? 'boss_' + regionOf() : 'boss';
 function musicFor() {
   if (titleOpen()) return titleTrack();
   if (world.phase === 'expedition') return world.mode === 'arena' ? arenaTrack() : stageTrack();

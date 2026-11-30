@@ -60,11 +60,18 @@ export const CHALLENGE_MULT = 1.5;
 export const challengeOf = save => { const c = save.rebirth && save.rebirth.challenge; return c && CHALLENGES[c] ? { id: c, ...CHALLENGES[c] } : null; };
 export const challengeOk = save => { const c = challengeOf(save); return !!(c && c.ok(save)); };
 
+// Succès « Sans faute » : 3 défis réussis d'affilée. Gagné pour toujours : âmes +10 % à chaque renaissance.
+export const FLAWLESS_MULT = 1.1, FLAWLESS_RUN = 3;
+export const flawless = save => !!(save.rebirth && save.rebirth.flawless);
+export function challengeStreak(save) {
+  let k = 0; for (const e of [...((save.rebirth && save.rebirth.history) || [])].reverse()) { if (!e.challenge) break; if (!e.challengeOk) break; k++; }
+  return k;
+}
 // Âmes gagnées en renaissant : 10, +2 par niveau vaincu, +2 par chiffre du record d'une expédition, défi réussi ×1,5
 export function soulsFor(save) {
   const won = levelsWon(save), digits = Math.max(0, Math.floor(Math.log10(Math.max(1, save.best || 0))));
   const base = 10 + 2 * won + 2 * digits;
-  return Math.round(base * (1 + 0.1 * soulLv(save, 'harvest')) * (challengeOk(save) ? CHALLENGE_MULT : 1));
+  return Math.round(base * (1 + 0.1 * soulLv(save, 'harvest')) * (challengeOk(save) ? CHALLENGE_MULT : 1) * (flawless(save) ? FLAWLESS_MULT : 1));
 }
 
 // Ombre éveillée : boss réservé aux renaissances, dans le Fond du sac, une fois l'Ombre du sac (Néant) vaincue dans cette vie.
@@ -126,7 +133,9 @@ export function reborn(save, fresh) {
     challenge: ch ? ch.id : null, challengeOk: !!(ch && ch.ok(save)), awake: r.awakeWon || 0 };
   const history = [...(r.history || []), entry].slice(-40);
   const ids = Object.keys(CHALLENGES);
-  out.rebirth = { ...r, n: r.n + 1, souls: r.souls + gain, earned: r.earned + gain, history, awakeWon: 0,
+  const streak = (() => { let k = 0; for (const e of [...history].reverse()) { if (!e.challenge || !e.challengeOk) break; k++; } return k; })();
+  const flawNow = !r.flawless && streak >= FLAWLESS_RUN;
+  out.rebirth = { ...r, n: r.n + 1, souls: r.souls + gain, earned: r.earned + gain, history, awakeWon: 0, flawless: r.flawless || flawNow, flawlessNew: flawNow,
     challenge: ids[Math.floor(Math.random() * ids.length)],
     bestWins: Math.max(r.bestWins || 0, levelsWon(save)), gift: true, last: { gain, at: Date.now(), best: save.best || 0 } };
   out.coins = startCoins(soulLv(save, 'purse'));

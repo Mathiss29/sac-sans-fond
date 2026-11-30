@@ -1458,3 +1458,11 @@ body span.nDown { color: #ff7a6a; }
 .epRebTable td.best::after { content: ' ★'; }
 .epRebTable .ok { color: #8ee07a; } .epRebTable .ko { color: #ff8a7a; }
 .epLook.astral { box-shadow: 0 0 10px rgba(143, 244, 255, .6); animation: astralEdge 3s linear infinite; }
+.rbFlaw { margin: 8px 0 0; font-size: 13px; color: #a89fd0; }
+.rbFlaw.on { color: #fff1a8; text-shadow: 0 0 8px rgba(255, 228, 120, .5); }
+.rbAch { position: relative; font: 400 18px var(--ui); color: #fff1a8; text-shadow: 0 0 12px rgba(255, 228, 120, .7); animation: lootIn .6s 1.4s both; }
+#soulBox { display: flex; align-items: center; gap: 6px; margin-top: 6px; width: max-content; border-color: #8ff4ff; }
+#soulBox[hidden] { display: none; }
+#soulBox .num { color: #c8faff; }
+#soulBox small { font-size: 11px; color: #8ff4ff; opacity: .85; }
+#soulBox .soulIco { width: 14px; height: 17px; }

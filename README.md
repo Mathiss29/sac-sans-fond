@@ -53,6 +53,9 @@ Une fois l'Ombre du sac vaincue au Néant II, l'onglet **Renaissance** de l'Atel
 - **Défi de la vie** : tiré à chaque renaissance (`CHALLENGES` dans `src/rebirth.js`). Réussi au moment de renaître : âmes ×1,5.
 - **Classement** : sous-onglet « Renaissances » de l'Épopée, une ligne par vie (temps, expéditions, record, âmes, défi).
 - **Tenue astrale** : dans la garde-robe à partir de la 3e renaissance, avec des étoiles qui scintillent sur les héros.
+- **Succès « Sans faute »** : 3 défis réussis d'affilée, âmes +10 % à chaque renaissance pour toujours.
+- **Compteur d'âmes** pendant l'expédition (`#soulBox`) : âmes en poche et ce que rapporterait une renaissance.
+- **Musique de l'Ombre éveillée** : se branche toute seule dès que `assets/music/boss-ombre-eveillee.mp3` existe (ligne `eveil` à décommenter dans `src/audio.js`).
 
 ## Organisation du code
 

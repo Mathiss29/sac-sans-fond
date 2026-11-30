@@ -1,5 +1,5 @@
 // Onglet « Renaissance » de l'Atelier : renaître après le Néant II, et dépenser ses âmes dans l'Autel des âmes.
-import { REBIRTH, AWAKE, CHALLENGE_MULT, challengeOf, awakeOpen, SOUL_NODES, rebirthOf, rebornCount, canRebirth, soulsFor, soulsDetail, soulCost, soulLv, rebirthZoneMods, rebirthLuck, roman } from './rebirth.js';
+import { REBIRTH, AWAKE, CHALLENGE_MULT, FLAWLESS_RUN, FLAWLESS_MULT, flawless, challengeStreak, challengeOf, awakeOpen, SOUL_NODES, rebirthOf, rebornCount, canRebirth, soulsFor, soulsDetail, soulCost, soulLv, rebirthZoneMods, rebirthLuck, roman } from './rebirth.js';
 import { showView, gearIconCanvas } from './company.js';
 import { treeIcons } from './sprites.js';
 
@@ -86,6 +86,9 @@ function render() {
       cp.append(h('b', 'rbChName', ch.name), h('p', 'rbTxt', `${ch.text}. Réussi au moment de renaître : âmes ×${String(CHALLENGE_MULT).replace('.', ',')}.`));
       cp.append(h('p', 'rbChState ' + (okNow ? 'ok' : 'ko'), (okNow ? '✓ En bonne voie' : '✗ Raté pour cette vie') + (st && st !== 'raté' ? ` · ${st}` : '')));
     } else cp.append(h('p', 'rbTxt', 'Un défi sera tiré à ta prochaine renaissance.'));
+    const k = challengeStreak(s);
+    cp.append(flawless(s) ? h('p', 'rbFlaw on', `🏆 Succès « Sans faute » : âmes +${Math.round((FLAWLESS_MULT - 1) * 100)} % à chaque renaissance`)
+      : h('p', 'rbFlaw', `Succès « Sans faute » : ${Math.min(k, FLAWLESS_RUN)} / ${FLAWLESS_RUN} défis réussis d'affilée (âmes +${Math.round((FLAWLESS_MULT - 1) * 100)} % pour toujours)`));
     const ap = h('section', 'rbPanel rbAwake');
     ap.append(h('h3', '', 'Ombre éveillée'));
     const pic = h('canvas', 'rbBoss'); pic.width = 96; pic.height = 96; if (C.bossIcon) C.bossIcon(pic);
@@ -142,5 +145,7 @@ function ceremony(n, gain) {
   setTimeout(() => C.play('palier', { n: 5 }), 900);
   ok.onclick = () => { ov.classList.add('out'); setTimeout(() => ov.remove(), 500); };
   C.doRebirth();   // la sauvegarde change tout de suite : on ne peut pas perdre la renaissance en fermant
+  const nr = C.save.rebirth || {};
+  if (nr.flawlessNew) { ok.before(h('div', 'rbAch', '🏆 Succès : Sans faute ! Âmes +10 % pour toujours')); nr.flawlessNew = false; C.write(); }
   ok.focus();
 }
