@@ -102,7 +102,7 @@ for (const [id, src, rarity, fx, base, step, name, text] of LIST) {
 }
 export const CARD_IDS = Object.keys(CARDS);
 // cartes qui ont leur propre illustration peinte (assets/sprites/cartes/art/<id>.png)
-export const CARD_ART = new Set(['troll']);
+export const CARD_ART = new Set(['troll', 'dustdevil', 'scarab', 'moth', 'turtle', 'scarab2', 'turtle2', 'spider', 'shroom', 'firefly', 'imp', 'brute', 'hound', 'skull', 'brute2', 'skull2', 'puff', 'blob', 'guardian', 'guardian2', 'harpy', 'shade', 'voideye', 'puffer', 'healer', 'voideye2', 'bandit', 'king', 'mvp', 'goblin', 'vein', 'mimic', 'boss_clairiere', 'boss_desert', 'boss_gel', 'boss_automne', 'boss_marais', 'boss_grotte', 'boss_neant', 'boss_lumi', 'boss_enfers', 'boss_ciel', 'treasure', 'pumpkin', 'golem', 'stump2', 'icebat', 'mudgolem', 'beetle', 'troll2', 'mosquito', 'frog', 'wind', 'mudgolem2', 'stump', 'wisp', 'snowball', 'golem2', 'leaves']);
 export const BOSS_CARDS = CARD_IDS.filter(id => CARDS[id].boss);
 // cartes que lâche une créature (ou un boss : 'boss:<région>')
 export const cardsOf = src => CARD_IDS.filter(id => CARDS[id].src === src);
