@@ -416,6 +416,7 @@ function finishExpedition() {
   if (r.bossKilled && winsOf(zid) === 1 && LV() + 1 < LEVELS.length) rows.push(['Nouveau niveau', LEVELS[LV() + 1].name + (levelOpen(LV() + 1) ? ' ouvert !' : ' (portail des Enfers requis)'), '#9fe07a']);
   if (found.length) rows.push(['Besaces d\'équipement', String(found.length), '#c07aff']);
   for (const c of cardsGot) rows.push(['Carte : ' + CARDS[c.id].name, c.shinyNow ? 'brillante !' : c.isNew ? (c.shiny ? 'nouvelle, brillante !' : 'nouvelle !') : c.up ? `${c.stars} ★` : c.copy ? `copie ${c.copies} / ${c.need}` : `+${c.shards} éclats`, CARD_RARITIES[CARDS[c.id].rarity].color]);
+  for (const c of cardsGot) if (c.album) rows.push(['Album ' + c.album.name + ' complet !', c.album.text, '#ffd246']);
   if (r.lair.dungeon) rows.push([world.zone.boss.lair, r.bossKilled ? 'pillé : 2 besaces, une carte, des éclats' : 'raté…', '#c8a2ff']);
   rows.push(...news);
   for (const o of r.relicsGot || []) rows.push([`${o.name} (${RARITIES[o.rar].name})`, '+' + fmt(o.value), RARITIES[o.rar].color]);

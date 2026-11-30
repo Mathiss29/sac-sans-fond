@@ -1366,3 +1366,19 @@ body span.nDown { color: #ff7a6a; }
 #treeWrap::after { display: none; }
 #wmPath { aspect-ratio: 3 / 2; image-rendering: pixelated; background: url(assets/sprites/monde/carte.png) center / 100% 100% no-repeat, #1a2014; }
 #wmPath .wmNode .wmName { background: rgba(18,14,10,.72); padding: 1px 5px; border-radius: 2px; }
+
+/* albums par région */
+.tcChip.done { border-color: #ffd246; box-shadow: 0 0 8px rgba(255, 210, 70, .45); }
+.tcChip.done .n::after { content: ' ✓'; color: #ffd246; }
+.tcAlbum { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; margin-bottom: 4px; background: #141a11; border: 2px solid #3c4830; border-radius: 3px; --r: #8fd06a; }
+.tcAlbum b { font: 400 12px var(--ui); text-transform: uppercase; letter-spacing: .06em; color: #e7d3a1; }
+.tcAlbum span { font: 400 12px var(--body); color: var(--ink); }
+.tcAlbum.done { border-color: #ffd246; --r: #ffd246; } .tcAlbum.done span { color: #ffd246; }
+.tcTag.album { color: #ffd246; text-shadow: 0 0 10px #ffd246; text-align: center; max-width: 240px; }
+/* zoom d'une carte */
+.tc-big:not(.unknown) { cursor: zoom-in; }
+.tcZoom { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: rgba(8, 10, 6, .9); cursor: zoom-out; animation: clsIn .2s ease-out; }
+.tcZoom .tc-big.tcZoomCard { width: 220px; transform: scale(2.3) rotateX(var(--rx)) rotateY(var(--ry)); transform-origin: center; margin: 190px 0 200px; cursor: zoom-out; }
+.tcZoomHint { font: 400 13px var(--ui); color: var(--ink); text-transform: uppercase; letter-spacing: .06em; }
+@media (max-height: 820px) { .tcZoom .tc-big.tcZoomCard { transform: scale(1.8) rotateX(var(--rx)) rotateY(var(--ry)); margin: 130px 0 140px; } }
+.tcReveal .lootOk { margin-top: 26px; }

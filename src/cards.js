@@ -141,6 +141,7 @@ export const toNextStar = cd => cd.stars >= STAR_MAX ? 0 : STAR_COPIES[cd.stars]
 // Ajoute les cartes trouvées : nouvelle carte, copie vers l'étoile suivante, ou éclats au maximum.
 export function addCards(save, ids, gearOf) {
   const c = cardsOfSave(save), out = [], cap = starCap(save);
+  const before = ALBUMS.filter(a => albumDone(save, a.key)).map(a => a.key);
   for (const id of ids) {
     if (!CARDS[id]) continue;
     const have = c.cards[id], shiny = Math.random() < SHINY_CHANCE;
@@ -153,6 +154,11 @@ export function addCards(save, ids, gearOf) {
     have.copies++;
     if (have.copies >= toNextStar(have)) { have.copies = 0; have.stars++; out.push({ id, up: true, stars: have.stars, shiny: !!have.shiny, shinyNow }); }
     else out.push({ id, copy: true, stars: have.stars, copies: have.copies, need: toNextStar(have), shiny: !!have.shiny, shinyNow });
+  }
+  // album complété : annoncé sur la carte qui le termine
+  for (const a of ALBUMS) if (!before.includes(a.key) && albumDone(save, a.key)) {
+    const o = [...out].reverse().find(o => albumIds(a.key).includes(o.id));
+    if (o) o.album = { name: albumName(a.key), text: a.text };
   }
   // place libre : la carte s'équipe toute seule (une seule carte de boss)
   for (const o of out) if (o.isNew && c.eq.length < cardSlots(save.level) && !(CARDS[o.id].boss && c.eq.some(e => CARDS[e].boss))) c.eq.push(o.id);
@@ -169,6 +175,20 @@ export function toggleCard(save, id) {
   return 'on';
 }
 
+// ---------- Albums ----------
+// Compléter toutes les cartes d'une région (ou les spéciales, ou les boss) donne un bonus permanent,
+// même si les cartes ne sont pas équipées.
+export const ALBUMS = [
+  ['clairiere', 'gold', 5, 'Butin +5 %'], ['marais', 'goldWisp', 10, 'Feux follets dorés +10 %'], ['automne', 'time', 2, '+2 s par expédition'],
+  ['gel', 'dmg', 6, 'Dégâts +6 %'], ['desert', 'event', 10, 'Événements +10 %'], ['grotte', 'crit', 3, 'Critiques +3 %'],
+  ['lumi', 'glove', 10, 'Gant +10 %'], ['enfers', 'tear', 10, 'Déchirure +10 %'], ['ciel', 'dmg', 8, 'Dégâts +8 %'], ['neant', 'gold', 10, 'Butin +10 %'],
+  ['special', 'cards', 25, 'Cartes trouvées +25 %'], ['boss', 'boss', 15, 'Dégâts aux boss +15 %'],
+].map(([key, fx, v, text]) => ({ key, fx, v, text }));
+export const albumIds = key => CARD_IDS.filter(id => key === 'boss' ? CARDS[id].boss : !CARDS[id].boss && cardRegion(id) === key);
+export const albumOf = key => ALBUMS.find(a => a.key === key);
+export const albumDone = (save, key) => { const have = (save.curio && save.curio.cards) || {}; return albumIds(key).every(id => have[id]); };
+export const albumName = key => key === 'boss' ? 'Boss' : key === 'special' ? 'Spéciales' : (ZONES.find(z => z.id === key) || {}).name || key;
+
 // Bonus des cartes équipées. Les bonus chiffrés rejoignent ceux de l'équipement (out) ;
 // les effets de jeu vont dans out.cardFx, lu par game.js.
 const STAT_FX = ['gold', 'glove', 'goldWisp', 'event', 'tear', 'time'];
@@ -183,6 +203,12 @@ export function cardBonus(save, out, heroes) {
     else if (STAT_FX.includes(C.fx)) out[C.fx] = (out[C.fx] || 0) + v;
     else if (C.fx === 'goldEvery') fx.goldEvery = fx.goldEvery ? Math.min(fx.goldEvery, v) : v;
     else fx[C.fx] = (fx[C.fx] || 0) + v;
+  }
+  for (const a of ALBUMS) {
+    if (!albumDone(save, a.key)) continue;
+    if (HERO_FX.includes(a.fx)) { for (const k of heroes) out[a.fx][k] = (out[a.fx][k] || 0) + a.v; }
+    else if (STAT_FX.includes(a.fx)) out[a.fx] = (out[a.fx] || 0) + a.v;
+    else fx[a.fx] = (fx[a.fx] || 0) + a.v;
   }
   return out;
 }

@@ -3,7 +3,7 @@
 import { ZONES, ENEMIES } from './data.js';
 import { enemyFrameIcon, enemyFrameCount, enemyIcon } from './render.js';
 import { CARDS, CARD_IDS, CARD_RARITIES, STAR_MAX, STAR_COPIES, cardText, cardSlots, cardsOf, cardRegion, cardBg, cardSrcName, cardLook,
-  cardsOfSave, toNextStar, toggleCard, starCap, CARD_ART } from './cards.js';
+  cardsOfSave, toNextStar, toggleCard, starCap, CARD_ART, ALBUMS, albumIds, albumDone, albumOf, albumName } from './cards.js';
 
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
@@ -105,15 +105,29 @@ export function renderCards(box, C) {
       const cv = h('canvas'); cv.width = cv.height = 22; cv.getContext('2d').drawImage(enemyIcon(icon), 0, 0); b.append(cv);
     }
     b.append(h('span', 'n', String(got)));
+    if (k !== 'all' && albumDone(s, k)) { b.classList.add('done'); b.title += ' · album complet'; }
     if (ids.some(id => c.cards[id] && c.cards[id].isNew)) b.classList.add('bang');
     b.onclick = () => { filter = k; C.redraw(); };
     bar.append(b);
   }
-  bar.append(h('span', 'tcCount', `Collection ${owned.length} / ${CARD_IDS.length}`));
+  const nDone = ALBUMS.filter(a => albumDone(s, a.key)).length;
+  bar.append(h('span', 'tcCount', `Collection ${owned.length} / ${CARD_IDS.length} · albums ${nDone} / ${ALBUMS.length}`));
   root.append(bar);
 
   // --- liste par créature ---
   const list = h('div', 'tcList');
+  // bandeau de l'album : progression et bonus permanent de la région choisie
+  if (filter !== 'all') {
+    const a = albumOf(filter), ids = albumIds(filter), got = ids.filter(id => c.cards[id]).length, done = got === ids.length;
+    const ban = h('div', 'tcAlbum' + (done ? ' done' : ''));
+    ban.append(h('b', '', `Album ${albumName(filter)} ${got} / ${ids.length}`), h('span', '', (done ? '✓ ' : 'Complet : ') + a.text));
+    const bar2 = h('div', 'tcBar'), f = h('i'); f.style.width = (got / ids.length * 100) + '%'; bar2.append(f); ban.append(bar2);
+    list.append(ban);
+  } else {
+    const ban = h('div', 'tcAlbum' + (nDone ? ' done' : ''));
+    ban.append(h('b', '', `Albums complétés ${nDone} / ${ALBUMS.length}`), h('span', '', 'Complète toutes les cartes d\'une région pour un bonus permanent, même sans les équiper.'));
+    list.append(ban);
+  }
   const groups = [];
   for (const id of CARD_IDS.filter(inFilter)) { const src = CARDS[id].src; let g = groups.find(g => g.src === src); if (!g) groups.push(g = { src, ids: [] }); g.ids.push(id); }
   if (!sel || !CARDS[sel] || !inFilter(sel)) sel = (CARD_IDS.filter(inFilter).find(id => c.cards[id])) || CARD_IDS.filter(inFilter)[0];
@@ -136,7 +150,9 @@ export function renderCards(box, C) {
   const stage = h('div', 'tcStage');
   const cd = c.cards[sel];
   stage.append(h('div', 'tcRays'));
-  stage.append(cardEl(sel, { size: 'big', unknown: !cd, stars: cd && cd.stars, shiny: cd && cd.shiny }));
+  const big = cardEl(sel, { size: 'big', unknown: !cd, stars: cd && cd.stars, shiny: cd && cd.shiny });
+  if (cd) { big.title += ' · clic : agrandir'; big.onclick = () => zoomCard(sel, cd); }
+  stage.append(big);
   root.append(stage);
 
   // --- fiche ---
@@ -187,6 +203,17 @@ export function renderCards(box, C) {
   box.append(root);
 }
 
+// ---------- Zoom : la carte en grand, au centre de l'écran ----------
+function zoomCard(id, cd) {
+  const ov = h('div', 'tcZoom'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Carte agrandie');
+  const card = cardEl(id, { size: 'big', stars: cd.stars, shiny: cd.shiny }); card.classList.add('tcZoomCard');
+  ov.append(card, h('div', 'tcZoomHint', 'Clic ou Échap pour fermer'));
+  const close = () => { ov.remove(); removeEventListener('keydown', key, true); };
+  const key = e => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); close(); } };
+  ov.onclick = close; addEventListener('keydown', key, true);
+  document.getElementById('app').append(ov);
+}
+
 // ---------- Révélation en fin d'expédition : dos de carte qui se retourne ----------
 export function showCardReveal(got, C, done) {
   if (!got || !got.length) return done();
@@ -204,6 +231,7 @@ export function showCardReveal(got, C, done) {
     inner.append(back, front); flip.append(inner);
     const tag = o.shinyNow ? 'Carte brillante ! Effet ×1,5' : o.isNew && o.shiny ? 'Nouvelle carte brillante !' : o.isNew ? `Nouvelle carte ${CARD_RARITIES[CARDS[o.id].rarity].name.toLowerCase()} !` : o.up ? `${o.stars} étoiles !` : o.copy ? `Copie ${o.copies} / ${o.need} vers l'étoile suivante` : `Au maximum : +${o.shards} éclats`;
     flip.append(h('div', 'tcTag' + (o.isNew || o.up || o.shiny ? ' hot' : ''), tag));
+    if (o.album) flip.append(h('div', 'tcTag album', `Album ${o.album.name} complet ! ${o.album.text}`));
     if (o.shiny) flip.classList.add('shinyFlip');
     flip.style.setProperty('--r', CARD_RARITIES[CARDS[o.id].rarity].color);
     flip.classList.add('tr' + CARDS[o.id].rarity);
