@@ -7,9 +7,10 @@ import { NODES } from './tree.js';
 import { showView } from './company.js';
 import { setVolumes, TRACK_TITLES, hasTrack, setJuke, jukeTrack } from './audio.js';
 import { copyReport } from './bugreport.js';
-export const VERSION = '1.0.12';
+export const VERSION = '1.0.13';
 // Journal des versions, du plus récent au plus ancien.
 export const JOURNAL = [
+  ['1.0.13', 'Cartes illustrées', ['Les 59 cartes ont maintenant leur propre illustration peinte']],
   ['1.0.12', 'Des sacs peints', ['Le sac est peint pour chaque matière (toile, cuir, soie, céleste, démon, néant) et change d\'allure en se remplissant : presque vide, rond, plein de pièces, puis prêt à craquer', 'Les besaces de butin sont peintes selon leur rareté, et la besace en or brille', 'Les icônes de sac de l\'arbre utilisent les nouveaux sacs']],
   ['1.0.11', 'Un monde peint', ['Les 10 régions d\'expédition sont peintes : sol, décor, eau et chemins propres à chaque région (lave aux Enfers, nuages au ciel, vide étoilé au Néant)', 'Les arbres passent devant les héros et deviennent transparents quand on passe derrière, et ils se balancent au vent', 'Les 10 antres de boss et les 3 salles de donjon (crypte, bibliothèque, trésor) ont chacun leur décor peint, avec leurs lueurs', 'Nouvelle carte du monde peinte', 'L\'arbre de compétences se trouve maintenant dans l\'atelier du vieux mage']],
   ['1.0.10', 'La boutique du vieux crapaud', ['Nouvel onglet Boutique : une étagère de potions et d\'appâts pour la prochaine expédition (une potion et un appât actifs), nouvelle étagère à chaque retour, une relance gratuite', 'Appâts : rois, boursouflés, lapin d\'or sûr de passer, feux follets dorés, un événement de plus', 'Reliques permanentes : 12 à collectionner contre des éclats, 3 niveaux chacune, posées dans la vitrine', 'Nouvel onglet Quêtes : le crapaud propose 3 quêtes nommées, tu choisis laquelle accepter, récompenses affichées (éclats, carte, besace, clé)', 'Donjon dans l\'onglet Quêtes : une clé = 2 minutes contre un gardien, besace épique garantie', 'Nouveaux nœuds : Grande vitrine, Ceinture d\'alchimiste'],],
