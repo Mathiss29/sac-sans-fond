@@ -5,7 +5,7 @@ const UI_FONT = "'Silkscreen', 'Pixelify Sans', monospace";
 import { bagPos, canDrop, gloveRadius, attractionActive, focusActive, FOCUS_R, portalPos, RARITIES, pointerWorld, areaAt } from './game.js';
 
 import { petSprite, treatSprite, accSprite, ACCESSORIES, PET_RARITIES, SPECIES } from './pets.js';
-import { buildSprites, loadHeroSheets, loadMonsterSheets, loadBagSheets, loadSatchelSheet, bagSprite, buildMap, portalSprite, regionArtReady, regionArtCount } from './sprites.js';
+import { buildSprites, loadHeroSheets, loadMonsterSheets, loadBagSheets, loadSatchelSheet, astralize, bagSprite, buildMap, portalSprite, regionArtReady, regionArtCount } from './sprites.js';
 import { buildArena, arenaImagesReady, ARENA_IMAGES } from './arenas.js';
 
 const SPR = buildSprites();
@@ -76,6 +76,7 @@ function enemyFrames(e) {
   if (e.def && e.def.tint && !own && !(e.boss && key !== 'boss')) frames = tinted(key, e.def.tint, frames);
   if (hardZone && !e.boss && !e.gold && !e.event) frames = hardened(key + (own ? '' : (e.def && e.def.tint) || ''), frames);
   if (e.elite) frames = tinted(key + 'elite' + (hardZone ? 'II' : ''), '#ffd246', frames);
+  if (e.boss && e.def && e.def.astral) frames = astralFrames(key, frames);   // Ombre éveillée : repeinte en couleurs d'étoiles
   if (e.boss && e.rage) frames = tinted(key + 'rage', '#ff2a1a', frames);   // boss en colère : il rougit
   return { key, frames };
 }
@@ -713,6 +714,10 @@ export function render(g, world, dpr) {
       g.fillStyle = gr; g.beginPath(); g.ellipse(u.x, u.y + 8, 30, 11, 0, 0, 7); g.fill();
     }
     drawHero(g, u.type, u.x - u.face * rc, u.y + 12 - u.drop * h * 0.5, u.face, u.moving ? u.bob * 2 : u.bob * 0.5, 1, hp, pose);
+    if (heroTints[u.type] === '#6fe8ff' && u.drop <= 0) for (let i = 0; i < 3; i++) {   // tenue astrale : des étoiles scintillent sur le héros
+      const ph = t * 1.7 + i * 2.1 + u.x * 0.03, a = Math.max(0, Math.sin(ph * 2));
+      pixStar(g, u.x + Math.sin(ph * 1.3 + i) * hp * 5 - 2, u.y - hp * (6 + 5 * i) + Math.cos(ph) * hp, Math.max(1, hp * 0.45), i === 1 ? '#ffb8f0' : '#ffffff', a);
+    }
     if (world.stats.reborn > 0 && u.drop <= 0) drawHalo(g, u.x, u.y - hp * 17, world.stats.reborn, t + u.x * 0.01, hp);
     if (rk >= 2 && u.drop <= 0) {
       g.font = `700 ${px * 4}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = rk >= 3 ? '#ffcf4a' : '#e8eef8';
@@ -1263,6 +1268,16 @@ function drawRelics(g, world, relics, t, px) {
 function rnd2(seed) { const x = Math.sin(seed * 12.9898) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; }
 
 // Copie teintée d'une planche (créatures provisoires en attendant leurs dessins).
+const astralCache = {};
+function astralFrames(key, frames) { return astralCache[key] || (astralCache[key] = frames.map(f => ({ ...f, c: astralize(f.c), white: f.white }))); }
+// Portrait de l'Ombre éveillée (onglet Renaissance)
+export function drawAwakeIcon(cv, look = 'boss_neant') {
+  const fr = SPR.enemies[look]; if (!fr) return false;
+  const f = astralFrames(look, fr)[0].c, x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, cv.width, cv.height);
+  const s = Math.min(cv.width / f.width, cv.height / f.height) * 0.95;
+  x.drawImage(f, Math.round((cv.width - f.width * s) / 2), Math.round((cv.height - f.height * s) / 2), f.width * s, f.height * s);
+  return true;
+}
 const tintCache = {};
 function tinted(key, color, frames) {
   const id = key + color;

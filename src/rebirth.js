@@ -2,7 +2,9 @@
 // On repart de la Clairière, plus dur (×2 PV des ennemis, butin ×1,5 par renaissance), avec +10 % de
 // chance de rareté par renaissance et la rareté astrale. On gagne des âmes, dépensées dans l'Autel des âmes
 // (petit arbre permanent). Tout le reste repart de zéro : seuls les bonus de l'Autel et les réglages restent.
-import { HERO_ORDER, LEVELS } from './data.js';
+import { HERO_ORDER, LEVELS, levelZone, FORKS } from './data.js';
+const FORK_IDS = Object.values(FORKS);
+import { NODES } from './tree.js';
 
 export const REBIRTH = {
   unlock: 'neant2',    // boss à battre pour pouvoir renaître (Ombre du sac, Néant II, le tout dernier niveau)
@@ -44,11 +46,43 @@ export const canRebirth = save => ((save.bosses || {})[REBIRTH.unlock] || 0) > 0
 // niveaux de boss vaincus (pour les âmes, les tenues…)
 export const levelsWon = save => LEVELS.filter(l => ((save.bosses || {})[l.id] || 0) > 0).length;
 
-// Âmes gagnées en renaissant : 10, +2 par niveau vaincu, +2 par chiffre du record d'une expédition
+// Défis de renaissance : un par vie (après la 1re renaissance), tiré au hasard. Réussi au moment de renaître = âmes ×1,5.
+const treeLive = () => NODES.filter(n => !n.soon).length;
+const bought = save => NODES.filter(n => !n.soon && ((save.level || {})[n.id] || 0) > 0).length;
+export const CHALLENGES = {
+  noclass: { name: 'Sans classe', text: 'Renais sans aucun changement de classe', ok: s => !FORK_IDS.some(id => (s.level || {})[id] > 0), state: s => CHALLENGES.noclass.ok(s) ? '' : 'raté' },
+  nocards: { name: 'Sans cartes', text: 'Renais sans ouvrir le Cabinet de cartes', ok: s => !((s.level || {}).cabinet > 0), state: s => (s.level || {}).cabinet > 0 ? 'raté' : '' },
+  swift: { name: 'Éclair', text: 'Renais en 150 expéditions ou moins', ok: s => (s.expeditions || 0) <= 150, state: s => `${s.expeditions || 0} / 150 expéditions` },
+  noforge: { name: 'Sans forge', text: 'Renais sans affiner aucun emplacement', ok: s => !Object.values((s.gear && s.gear.ref) || {}).some(o => Object.values(o || {}).some(v => v > 0)), state: s => CHALLENGES.noforge.ok(s) ? '' : 'raté' },
+  frugal: { name: 'Frugal', text: 'Renais avec 60 % de l\'arbre ou moins', ok: s => bought(s) <= Math.floor(treeLive() * 0.6), state: s => `${bought(s)} / ${Math.floor(treeLive() * 0.6)} compétences` },
+};
+export const CHALLENGE_MULT = 1.5;
+export const challengeOf = save => { const c = save.rebirth && save.rebirth.challenge; return c && CHALLENGES[c] ? { id: c, ...CHALLENGES[c] } : null; };
+export const challengeOk = save => { const c = challengeOf(save); return !!(c && c.ok(save)); };
+
+// Âmes gagnées en renaissant : 10, +2 par niveau vaincu, +2 par chiffre du record d'une expédition, défi réussi ×1,5
 export function soulsFor(save) {
   const won = levelsWon(save), digits = Math.max(0, Math.floor(Math.log10(Math.max(1, save.best || 0))));
   const base = 10 + 2 * won + 2 * digits;
-  return Math.round(base * (1 + 0.1 * soulLv(save, 'harvest')));
+  return Math.round(base * (1 + 0.1 * soulLv(save, 'harvest')) * (challengeOk(save) ? CHALLENGE_MULT : 1));
+}
+
+// Ombre éveillée : boss réservé aux renaissances, dans le Fond du sac, une fois l'Ombre du sac (Néant) vaincue dans cette vie.
+// Première victoire de chaque vie : +15 âmes et une besace astrale ; ensuite +3 âmes.
+export const AWAKE = { first: 15, again: 3 };
+export const awakeOpen = save => rebornCount(save) > 0 && ((save.bosses || {}).neant || 0) > 0;
+export function awakeZone() {
+  const base = levelZone(LEVELS.length - 1);
+  return { ...base, id: 'eveil', awake: true, dungeon: true, lairTheme: 'neant', name: 'Fond du sac', levelName: 'Ombre éveillée',
+    boss: { ...base.boss, name: 'Ombre éveillée', lair: 'Fond du sac · éveillé', hp: base.boss.hp * 4, value: base.boss.value * 5,
+      tint: '#4ad0ff', color: '#8ff4ff', faster: 1.6, duration: 90, astral: true } };
+}
+export function awakeWin(save) {
+  const r = rebirthOf(save), first = !r.awakeWon;
+  const gain = first ? AWAKE.first : AWAKE.again;
+  r.awakeWon = (r.awakeWon || 0) + 1; r.awakeTotal = (r.awakeTotal || 0) + 1;
+  r.souls += gain; r.earned += gain;
+  return { gain, first };
 }
 export const soulsDetail = save => ({ won: levelsWon(save), digits: Math.max(0, Math.floor(Math.log10(Math.max(1, save.best || 0)))), harvest: soulLv(save, 'harvest') });
 
@@ -86,7 +120,14 @@ export function reborn(save, fresh) {
   const gain = soulsFor(save);
   const out = fresh;
   for (const k of KEEP) if (save[k] !== undefined) out[k] = save[k];
-  out.rebirth = { ...r, n: r.n + 1, souls: r.souls + gain, earned: r.earned + gain,
+  // classement : une ligne par vie (temps, expéditions, record, âmes, défi)
+  const ep = save.epic || {}, ch = challengeOf(save);
+  const entry = { n: r.n + 1, time: Math.round(ep.time || 0), exps: save.expeditions || 0, best: save.best || 0, gain, at: Date.now(),
+    challenge: ch ? ch.id : null, challengeOk: !!(ch && ch.ok(save)), awake: r.awakeWon || 0 };
+  const history = [...(r.history || []), entry].slice(-40);
+  const ids = Object.keys(CHALLENGES);
+  out.rebirth = { ...r, n: r.n + 1, souls: r.souls + gain, earned: r.earned + gain, history, awakeWon: 0,
+    challenge: ids[Math.floor(Math.random() * ids.length)],
     bestWins: Math.max(r.bestWins || 0, levelsWon(save)), gift: true, last: { gain, at: Date.now(), best: save.best || 0 } };
   out.coins = startCoins(soulLv(save, 'purse'));
   return { save: out, gain };

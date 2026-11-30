@@ -49,6 +49,10 @@ Une fois l'Ombre du sac vaincue au Néant II, l'onglet **Renaissance** de l'Atel
 - **Âmes** : 10, +2 par niveau vaincu, +2 par chiffre du record d'une expédition. Elles s'échangent dans l'**Autel des âmes**, 10 bonus permanents (`SOUL_NODES` dans `src/rebirth.js`).
 - **Rareté astrale** : 6e rareté, seulement après une renaissance. Puissance ×10, effet unique du mythique en version renforcée, cadre étoilé et besace bleu nuit (la mythique repeinte par `astralize` dans `src/sprites.js`). Le premier boss vaincu après chaque renaissance en lâche une.
 - **Signes visuels** : une étoile tourne autour du sac par renaissance (une grande étoile vaut cinq), et les héros portent une auréole.
+- **Ombre éveillée** : boss réservé aux renaissances (bouton dans l'onglet), ouvert une fois l'Ombre du sac battue au Néant dans la vie en cours. 4 fois plus solide, plus rapide, 90 s, repeinte en couleurs d'étoiles. Première victoire de chaque vie : +15 âmes et une besace astrale, ensuite +3 âmes.
+- **Défi de la vie** : tiré à chaque renaissance (`CHALLENGES` dans `src/rebirth.js`). Réussi au moment de renaître : âmes ×1,5.
+- **Classement** : sous-onglet « Renaissances » de l'Épopée, une ligne par vie (temps, expéditions, record, âmes, défi).
+- **Tenue astrale** : dans la garde-robe à partir de la 3e renaissance, avec des étoiles qui scintillent sur les héros.
 
 ## Organisation du code
 

@@ -1,5 +1,5 @@
 // Onglet « Renaissance » de l'Atelier : renaître après le Néant II, et dépenser ses âmes dans l'Autel des âmes.
-import { REBIRTH, SOUL_NODES, rebirthOf, rebornCount, canRebirth, soulsFor, soulsDetail, soulCost, soulLv, rebirthZoneMods, rebirthLuck, roman } from './rebirth.js';
+import { REBIRTH, AWAKE, CHALLENGE_MULT, challengeOf, awakeOpen, SOUL_NODES, rebirthOf, rebornCount, canRebirth, soulsFor, soulsDetail, soulCost, soulLv, rebirthZoneMods, rebirthLuck, roman } from './rebirth.js';
 import { showView, gearIconCanvas } from './company.js';
 import { treeIcons } from './sprites.js';
 
@@ -75,6 +75,30 @@ function render() {
     if (r.gift) rb.append(h('p', 'rbGift', '✧ Ton premier boss vaincu lâchera une besace astrale.'));
   }
   box.append(rb);
+
+  // ---- défi de cette vie et Ombre éveillée ----
+  if (n > 0) {
+    const row = h('div', 'rbRow');
+    const ch = challengeOf(s), cp = h('section', 'rbPanel rbChal');
+    cp.append(h('h3', '', 'Défi de cette vie'));
+    if (ch) {
+      const okNow = ch.ok(s), st = ch.state(s);
+      cp.append(h('b', 'rbChName', ch.name), h('p', 'rbTxt', `${ch.text}. Réussi au moment de renaître : âmes ×${String(CHALLENGE_MULT).replace('.', ',')}.`));
+      cp.append(h('p', 'rbChState ' + (okNow ? 'ok' : 'ko'), (okNow ? '✓ En bonne voie' : '✗ Raté pour cette vie') + (st && st !== 'raté' ? ` · ${st}` : '')));
+    } else cp.append(h('p', 'rbTxt', 'Un défi sera tiré à ta prochaine renaissance.'));
+    const ap = h('section', 'rbPanel rbAwake');
+    ap.append(h('h3', '', 'Ombre éveillée'));
+    const pic = h('canvas', 'rbBoss'); pic.width = 96; pic.height = 96; if (C.bossIcon) C.bossIcon(pic);
+    const at = h('div', 'rbAwT');
+    at.append(h('p', 'rbTxt', `Au fond du sac, l'Ombre ne dort plus. 4 fois plus solide, plus rapide, 90 s pour la battre. Première victoire de chaque vie : +${AWAKE.first} âmes et une besace astrale, puis +${AWAKE.again} âmes.`));
+    const open = awakeOpen(s);
+    const b = h('button', 'btn rbAwBtn', open ? (r.awakeWon ? `L'affronter encore (vaincue ${r.awakeWon} fois)` : 'L\'affronter') : '🔒 Bats d\'abord l\'Ombre du sac au Néant'); b.type = 'button'; b.disabled = !open;
+    b.onclick = () => { if (open) C.goAwake(); };
+    at.append(b);
+    ap.append(pic, at);
+    row.append(cp, ap);
+    box.append(row);
+  }
 
   // ---- Autel des âmes ----
   const alt = h('section', 'rbAltar');

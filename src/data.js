@@ -201,6 +201,7 @@ export const COSTUMES = [
   { id: 'or', name: 'Or massif', tint: '#ffd246', need: 12 },
   { id: 'givre', name: 'Givre', tint: '#cfe8ff', need: 16 },
   { id: 'neant', name: 'Néant', tint: '#b48cff', need: 20 },
+  { id: 'astral', name: 'Astrale', tint: '#6fe8ff', need: 0, reborn: 3 },   // 3e renaissance : tenue étoilée
 ];
 export const HERO_ORDER = ['archer', 'mage', 'knight', 'bard'];   // lignées avec classes, ultimes et équipement
 export const NEW_HEROES = ['thief', 'druid', 'engineer', 'alchemist', 'summoner'];

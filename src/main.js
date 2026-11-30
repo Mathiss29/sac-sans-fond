@@ -4,7 +4,7 @@ import { loadSave, writeSave, freshSave, exportSave, importSave } from './save.j
 import { unlockAudio, play, setMuted, setTrack, unlockMusic, hasTrack } from './audio.js';
 import { RARITIES } from './game.js';
 import { useUlt, ultReady, createWorld, startExpedition, startLair, enterArena, canEnterPortal, portalPos, update, dropHero, canDrop, selectHero, moveCam, centerCam, clampCam, pointerWorld, bagPos, LAYOUTS, LAYOUT_NAMES, dailyLayout } from './game.js';
-import { setHeroTints, setHeroSkins, setFxIntense, render, drawHero, drawBag, getMap, enemyIcon, enemyFrameIcon, enemyFrameCount, heroSheetsReady } from './render.js';
+import { drawAwakeIcon, setHeroTints, setHeroSkins, setFxIntense, render, drawHero, drawBag, getMap, enemyIcon, enemyFrameIcon, enemyFrameCount, heroSheetsReady } from './render.js';
 import { HERO_SHEETS, TREE_ICONS, treeIcons, buildSprites as getSprites, SPR, portalSprite } from './sprites.js';
 import { NODES, NODE, BRANCHES, TREE_LABELS, CLASS_PAIRS } from './tree.js';
 import { gearOf, gearBonus, reserveSize, albumKey, rollItem, rarityWeights, RARITIES as GEAR_RARITIES } from './gear.js';
@@ -22,7 +22,7 @@ import { initBugReport, copyReport } from './bugreport.js';
 import { applyPets, petsOf, petsAfterRun, petSprite } from './pets.js';
 import { initPets, petsRefresh } from './pets-ui.js';
 import { rollTo, initTint, setBigText } from './numbers.js';
-import { rebirthBonus, rebirthZoneMods, rebirthLuck, rebornCount, reborn, roman } from './rebirth.js';
+import { rebirthBonus, rebirthZoneMods, rebirthLuck, rebornCount, reborn, roman, awakeOpen, awakeZone, awakeWin } from './rebirth.js';
 import { initRebirth, rebirthRefresh } from './rebirth-ui.js';
 import { initCompany, gearIconCanvas, showLoot, companyRefresh, gearSheetReady, showView } from './company.js';
 let iconSheet = null;
@@ -250,6 +250,17 @@ function questCtx(lv) {
   const z = LEVELS[lv];
   return { sealed: !((save.bosses || {})[z.id] > 0) && !(save.lairs || {})[z.id] && !(z.id === 'clairiere' && save.lairOpen) && !(ZONES[z.zone] && ZONES[z.zone].demon && !save.level.demonLord) && save.level.tierSoie > 0 };
 }
+// Ombre éveillée : boss réservé aux renaissances (onglet Renaissance)
+function goAwake() {
+  if (!awakeOpen(save)) return;
+  wipe(() => {
+    $('phase').hidden = true;
+    stats = calcStats(); world.gearCtx = gearCtx();
+    if (world.gearCtx && !(save.rebirth || {}).awakeWon) world.gearCtx.astralGift = true;   // première victoire de la vie : besace astrale
+    startLair(world, stats, awakeZone(), { first: false });
+    showRunUi();
+  });
+}
 function goDungeon() {
   const c = questsOf(save);
   if (!(c.keys > 0)) return;
@@ -374,6 +385,8 @@ function finishExpedition() {
   // carte à donner : celle que choisit l'album (cards.js)
   const cardFor = () => cardReward(save);
   const Q = questsOf(save);
+  let awake = null;   // Ombre éveillée vaincue : âmes
+  if (world.zone.awake && r.bossKilled) { awake = awakeWin(save); rebirthRefresh(); }
   if (r.lair.dungeon && r.bossKilled) {
     Q.dungeons++;
     if (gc) { extra.push(rollItem(gc, 0, Math.random, 2)); extra.push(rollItem(gc, 0, Math.random, 1)); }
@@ -423,6 +436,7 @@ function finishExpedition() {
   for (const c of cardsGot) rows.push(['Carte : ' + CARDS[c.id].name, c.shinyNow ? 'brillante !' : c.isNew ? (c.shiny ? 'nouvelle, brillante !' : 'nouvelle !') : c.up ? `${c.stars} ★` : c.copy ? `copie ${c.copies} / ${c.need}` : `+${c.shards} éclats`, CARD_RARITIES[CARDS[c.id].rarity].color]);
   if (r.lair.dungeon) rows.push([world.zone.boss.lair, r.bossKilled ? 'pillé : 2 besaces, une carte, des éclats' : 'raté…', '#c8a2ff']);
   rows.push(...news);
+  if (world.zone.awake) rows.push(['Ombre éveillée', awake ? `vaincue : +${awake.gain} âmes${awake.first ? ' et une besace astrale' : ''}` : 'elle dort encore…', '#8ff4ff']);
   for (const o of r.relicsGot || []) rows.push([`${o.name} (${RARITIES[o.rar].name})`, '+' + fmt(o.value), RARITIES[o.rar].color]);
   if (r.relics && r.relics.length) rows.push(['Trésors attrapés', `${(r.relicsGot || []).length} / ${r.relics.length}`, '#e9cf86']);
   const dl = $('resList'); dl.innerHTML = '';
@@ -443,7 +457,7 @@ function finishExpedition() {
   $('resGot').textContent = r.lair.only ? fmt(r.lair.got) : `${fmt(r.tearGot)} / ${fmt(r.tearTotal)}`;
   // objectif suivant
   const bossDone = ((save.bosses || {})[world.zone.id] || 0) > 0;
-  $('resGoal').textContent = world.zone.dungeon ? `Clés de donjon restantes : ${questsOf(save).keys}` : lairOpen() && !bossDone ? `${world.zone.boss.name} t'attend dans son antre !`
+  $('resGoal').textContent = world.zone.awake ? `Âmes : ${(save.rebirth && save.rebirth.souls) || 0}` : world.zone.dungeon ? `Clés de donjon restantes : ${questsOf(save).keys}` : lairOpen() && !bossDone ? `${world.zone.boss.name} t'attend dans son antre !`
     : tier < stats.tiers - 1 ? `Prochain palier : ${TIERS[tier + 1].name}` : 'Sac au palier maximal !';
   // dégâts par héros, à gauche
   const dmg = r.dmg || {}, types = ALL_HEROES.filter(k => dmg[k] > 0);
@@ -1259,7 +1273,7 @@ const stageTrack = () => {
   return { matin: 'matin', minuit: 'minuit' }[world.stage && world.stage.id] || 'expedition';
 };
 // Antres : le thème du boss s'il existe, sinon « Rage des démons » ; donjons : leur thème.
-const arenaTrack = () => world.zone && world.zone.dungeon ? (hasTrack('donjon') ? 'donjon' : 'boss') : hasTrack('boss_' + regionOf()) ? 'boss_' + regionOf() : 'boss';
+const arenaTrack = () => world.zone && world.zone.awake ? 'boss' : world.zone && world.zone.dungeon ? (hasTrack('donjon') ? 'donjon' : 'boss') : hasTrack('boss_' + regionOf()) ? 'boss_' + regionOf() : 'boss';
 function musicFor() {
   if (titleOpen()) return titleTrack();
   if (world.phase === 'expedition') return world.mode === 'arena' ? arenaTrack() : stageTrack();
@@ -1357,7 +1371,7 @@ initEpic({ get save() { return save; }, write: () => writeSave(save), fmt, enemy
   exportSave: () => exportSave(save), importSave: txt => { const err = importSave(txt); if (!err) location.reload(); return err; },
   drawHeroIcon: (cg, k) => { cg.imageSmoothingEnabled = false; drawHero(cg, k, 34, 64, 1, 0, 1, HERO_SHEETS[k] ? 2 : 3); },
   onChange: () => { stats = calcStats(); renderTree(); } });
-initRebirth({ get save() { return save; }, write: () => writeSave(save), play, onChange: () => { stats = calcStats(); renderTree(); },
+initRebirth({ get save() { return save; }, write: () => writeSave(save), play, goAwake, bossIcon: cv => { if (!drawAwakeIcon(cv)) heroSheetsReady.then(() => drawAwakeIcon(cv)); }, onChange: () => { stats = calcStats(); renderTree(); },
   doRebirth: () => {
     const { save: ns } = reborn(save, freshSave());
     save = ns; seen.clear(); writeSave(save); selected = 'root'; pinned = hover = null;
