@@ -102,12 +102,16 @@ for (const [id, src, rarity, fx, base, step, name, text] of LIST) {
 }
 export const CARD_IDS = Object.keys(CARDS);
 // cartes qui ont leur propre illustration peinte (assets/sprites/cartes/art/<id>.png)
-export const CARD_ART = new Set(['troll', 'dustdevil', 'scarab', 'moth', 'turtle', 'scarab2', 'turtle2', 'spider', 'shroom', 'firefly', 'imp', 'brute', 'hound', 'skull', 'brute2', 'skull2', 'puff', 'blob', 'guardian', 'guardian2', 'harpy', 'shade', 'voideye', 'puffer', 'healer', 'voideye2', 'bandit', 'king', 'mvp', 'goblin', 'vein', 'mimic', 'boss_clairiere', 'boss_desert', 'boss_gel', 'boss_automne', 'boss_marais', 'boss_grotte', 'boss_neant', 'boss_lumi', 'boss_enfers', 'boss_ciel', 'treasure', 'pumpkin', 'golem', 'stump2', 'icebat', 'mudgolem', 'beetle', 'troll2', 'mosquito', 'frog', 'wind', 'mudgolem2', 'stump', 'wisp', 'snowball', 'golem2', 'leaves']);
+export const CARD_ART = new Set(['vieuxmage', 'troll', 'dustdevil', 'scarab', 'moth', 'turtle', 'scarab2', 'turtle2', 'spider', 'shroom', 'firefly', 'imp', 'brute', 'hound', 'skull', 'brute2', 'skull2', 'puff', 'blob', 'guardian', 'guardian2', 'harpy', 'shade', 'voideye', 'puffer', 'healer', 'voideye2', 'bandit', 'king', 'mvp', 'goblin', 'vein', 'mimic', 'boss_clairiere', 'boss_desert', 'boss_gel', 'boss_automne', 'boss_marais', 'boss_grotte', 'boss_neant', 'boss_lumi', 'boss_enfers', 'boss_ciel', 'treasure', 'pumpkin', 'golem', 'stump2', 'icebat', 'mudgolem', 'beetle', 'troll2', 'mosquito', 'frog', 'wind', 'mudgolem2', 'stump', 'wisp', 'snowball', 'golem2', 'leaves']);
 export const BOSS_CARDS = CARD_IDS.filter(id => CARDS[id].boss);
+// Carte secrète : offerte quand les 59 cartes sont réunies. Toujours active, elle ne s'équipe pas
+// et ne compte pas dans la collection.
+export const SECRET = 'vieuxmage';
+CARDS[SECRET] = { id: SECRET, src: 'secret', rarity: 4, fx: 'albums', base: 2, step: 0, name: 'Le Vieux Mage', text: 'Les bonus des albums comptent double', secret: true };
 // cartes que lâche une créature (ou un boss : 'boss:<région>')
 export const cardsOf = src => CARD_IDS.filter(id => CARDS[id].src === src);
 // région d'origine (pour le fond de la carte et les filtres)
-const SPECIAL_BG = { king: 'tresor', puffer: 'tresor', healer: 'tresor', bandit: 'crypte', mvp: 'tresor', vein: 'crypte', goblin: 'bibliotheque', mimic: 'tresor', treasure: 'tresor' };
+const SPECIAL_BG = { secret: 'bibliotheque', king: 'tresor', puffer: 'tresor', healer: 'tresor', bandit: 'crypte', mvp: 'tresor', vein: 'crypte', goblin: 'bibliotheque', mimic: 'tresor', treasure: 'tresor' };
 export function cardRegion(id) {
   const c = CARDS[id];
   if (c.boss) return c.zone;
@@ -115,7 +119,7 @@ export function cardRegion(id) {
   return z ? z.id : 'special';
 }
 export const cardBg = id => { if (id === 'boss_clairiere') return 'brasier'; const r = cardRegion(id); return r === 'special' ? SPECIAL_BG[CARDS[id].src] || 'tresor' : r; };
-export const cardSrcName = id => { const c = CARDS[id]; return c.boss ? (ZONES.find(z => z.id === c.zone)?.boss?.name || 'Boss') : ENEMIES[c.src]?.name || c.src; };
+export const cardSrcName = id => { const c = CARDS[id]; if (c.secret) return 'Collection complète'; return c.boss ? (ZONES.find(z => z.id === c.zone)?.boss?.name || 'Boss') : ENEMIES[c.src]?.name || c.src; };
 export const cardLook = id => { const c = CARDS[id]; return c.boss ? (ZONES.find(z => z.id === c.zone)?.boss?.look || 'boss') : c.src; };
 
 export const cardValue = (id, stars, shiny = false) => {
@@ -155,6 +159,8 @@ export function addCards(save, ids, gearOf) {
     if (have.copies >= toNextStar(have)) { have.copies = 0; have.stars++; out.push({ id, up: true, stars: have.stars, shiny: !!have.shiny, shinyNow }); }
     else out.push({ id, copy: true, stars: have.stars, copies: have.copies, need: toNextStar(have), shiny: !!have.shiny, shinyNow });
   }
+  // collection complète : le Vieux Mage rejoint l'album
+  if (!c.cards[SECRET] && CARD_IDS.every(id => c.cards[id])) { c.cards[SECRET] = { stars: STAR_MAX, copies: 0, isNew: true }; c.news++; out.push({ id: SECRET, isNew: true, stars: STAR_MAX, secret: true }); }
   // album complété : annoncé sur la carte qui le termine
   for (const a of ALBUMS) if (!before.includes(a.key) && albumDone(save, a.key)) {
     const o = [...out].reverse().find(o => albumIds(a.key).includes(o.id));
@@ -167,6 +173,7 @@ export function addCards(save, ids, gearOf) {
 
 // Équipe ou retire une carte ; une carte de boss remplace l'autre carte de boss.
 export function toggleCard(save, id) {
+  if (CARDS[id].secret) return 'off';
   const c = save.curio, k = c.eq.indexOf(id), n = cardSlots(save.level);
   if (k >= 0) { c.eq.splice(k, 1); return 'off'; }
   if (CARDS[id].boss) { const b = c.eq.findIndex(e => CARDS[e].boss); if (b >= 0) { c.eq[b] = id; return 'swap'; } }
@@ -204,8 +211,10 @@ export function cardBonus(save, out, heroes) {
     else if (C.fx === 'goldEvery') fx.goldEvery = fx.goldEvery ? Math.min(fx.goldEvery, v) : v;
     else fx[C.fx] = (fx[C.fx] || 0) + v;
   }
-  for (const a of ALBUMS) {
-    if (!albumDone(save, a.key)) continue;
+  const am = c.cards[SECRET] ? 2 : 1;   // le Vieux Mage double les albums
+  for (const A of ALBUMS) {
+    if (!albumDone(save, A.key)) continue;
+    const a = { ...A, v: A.v * am };
     if (HERO_FX.includes(a.fx)) { for (const k of heroes) out[a.fx][k] = (out[a.fx][k] || 0) + a.v; }
     else if (STAT_FX.includes(a.fx)) out[a.fx] = (out[a.fx] || 0) + a.v;
     else fx[a.fx] = (fx[a.fx] || 0) + a.v;

@@ -1382,3 +1382,34 @@ body span.nDown { color: #ff7a6a; }
 .tcZoomHint { font: 400 13px var(--ui); color: var(--ink); text-transform: uppercase; letter-spacing: .06em; }
 @media (max-height: 820px) { .tcZoom .tc-big.tcZoomCard { transform: scale(1.8) rotateX(var(--rx)) rotateY(var(--ry)); margin: 130px 0 140px; } }
 .tcReveal .lootOk { margin-top: 26px; }
+
+/* carte secrète */
+.tcGroup.secret { color: #ff8a9a; }
+.tc.locked { cursor: default; filter: saturate(0) brightness(.6); }
+
+/* classeur */
+.tcBookBtn { color: #e7d3a1; border-color: #8a6a3a; }
+.tcBinder { cursor: default; gap: 14px; }
+.tbBook { display: grid; grid-template-columns: 1fr 22px 1fr; width: min(1100px, 94vw); min-height: min(620px, 78vh); padding: 18px; cursor: default;
+  background: linear-gradient(#5a3a22, #4a2e1a); border: 3px solid #2a1a0e; border-radius: 10px; box-shadow: 0 0 0 3px #0e130b, 0 20px 50px rgba(0,0,0,.6), inset 0 0 0 4px #7a5230; perspective: 1400px; }
+.tbSpine { background: repeating-linear-gradient(#2a1a0e 0 6px, #6a4a2a 6px 9px, #2a1a0e 9px 26px); border-radius: 4px; margin: 0 4px; }
+.tbPage { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #e9dfc2; border-radius: 4px; box-shadow: inset 0 0 30px rgba(120, 80, 30, .35); color: #3a2a18; }
+.tbPage.blank { background: #dcd0b0; }
+.tbPage.done { box-shadow: inset 0 0 30px rgba(120, 80, 30, .35), inset 0 0 0 3px #d8a83a; }
+.tbHead { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #b89a6a; padding-bottom: 6px; }
+.tbHead b { font: 400 18px var(--ui); text-transform: uppercase; letter-spacing: .06em; }
+.tbHead .n { font: 400 14px var(--ui); color: #7a5a30; }
+.tbPage.done .tbHead b { color: #a8741a; }
+.tbGrid { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-content: start; justify-items: center; }
+.tbGrid.small { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tbPocket { width: 92px; min-height: 126px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px;
+  background: linear-gradient(rgba(255,255,255,.35), rgba(255,255,255,.12)); border: 2px solid rgba(120, 90, 50, .45); border-radius: 4px; box-shadow: inset 0 -10px 0 rgba(255,255,255,.18); }
+.tbGrid.small .tbPocket { width: 80px; min-height: 112px; }
+.tbPocket .tc-mini { width: 78px; } .tbGrid.small .tbPocket .tc-mini { width: 68px; }
+.tbPocket.empty .q { font: 400 30px var(--ui); color: rgba(90, 60, 30, .35); }
+.tbPocket.empty .src { font: 400 10px var(--body); text-align: center; color: rgba(90, 60, 30, .6); line-height: 1.15; }
+.tbBonus { font: 400 13px var(--body); color: #6a4a24; } .tbPage.done .tbBonus { color: #a8741a; }
+.tbNav { display: flex; align-items: center; gap: 16px; } .tbNum { font: 400 13px var(--ui); color: #e7d3a1; text-transform: uppercase; letter-spacing: .06em; }
+.tbBook.flipR .tbPage:last-child, .tbBook.flipL .tbPage:first-child { animation: tbFlip .45s ease-out; }
+.tbBook.flipR .tbPage:last-child { transform-origin: left center; } .tbBook.flipL .tbPage:first-child { transform-origin: right center; --d: 1; }
+@keyframes tbFlip { 0% { transform: rotateY(calc(-80deg + var(--d, 0) * 160deg)); filter: brightness(.6); } 100% { transform: none; filter: none; } }

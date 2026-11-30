@@ -10,7 +10,7 @@ import { copyReport } from './bugreport.js';
 export const VERSION = '1.0.15';
 // Journal des versions, du plus récent au plus ancien.
 export const JOURNAL = [
-  ['1.0.15', 'Albums de cartes', ['Complète toutes les cartes d\'une région pour un bonus permanent, même sans les équiper (12 albums)', 'Un clic sur la grande carte l\'affiche en plein écran']],
+  ['1.0.15', 'Albums de cartes', ['Complète toutes les cartes d\'une région pour un bonus permanent, même sans les équiper (12 albums)', 'Nouveau classeur : feuillette tes albums page par page', 'Une carte secrète attend celui qui réunit les 59 cartes', 'Un clic sur la grande carte l\'affiche en plein écran']],
   ['1.0.13', 'Cartes illustrées', ['Les 59 cartes ont maintenant leur propre illustration peinte']],
   ['1.0.12', 'Des sacs peints', ['Le sac est peint pour chaque matière (toile, cuir, soie, céleste, démon, néant) et change d\'allure en se remplissant : presque vide, rond, plein de pièces, puis prêt à craquer', 'Les besaces de butin sont peintes selon leur rareté, et la besace en or brille', 'Les icônes de sac de l\'arbre utilisent les nouveaux sacs']],
   ['1.0.11', 'Un monde peint', ['Les 10 régions d\'expédition sont peintes : sol, décor, eau et chemins propres à chaque région (lave aux Enfers, nuages au ciel, vide étoilé au Néant)', 'Les arbres passent devant les héros et deviennent transparents quand on passe derrière, et ils se balancent au vent', 'Les 10 antres de boss et les 3 salles de donjon (crypte, bibliothèque, trésor) ont chacun leur décor peint, avec leurs lueurs', 'Nouvelle carte du monde peinte', 'L\'arbre de compétences se trouve maintenant dans l\'atelier du vieux mage']],
