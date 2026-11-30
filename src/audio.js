@@ -119,6 +119,7 @@ const TRACKS = {
   lumi: 'assets/music/expedition-lumi.mp3',   // « Glowmoss Lullaby »
   enfers: 'assets/music/expedition-enfers.mp3',   // « Brimstone March »
   ciel: 'assets/music/expedition-ciel.mp3',   // « Skyward Isles »
+  // eveil: 'assets/music/boss-ombre-eveillee.mp3',   // Ombre éveillée (renaissance) : à brancher quand Mathis envoie le morceau
   // À venir, branchés dès que le fichier existe : régions (neant),
   // versions nuit du niveau II (<région>_nuit), thème de chaque antre (boss_<région>), donjon.
 };
@@ -130,7 +131,7 @@ export const TRACK_TITLES = [
   ['desert', 'Copper Dunes Caravan', 'Désert de cuivre'], ['grotte', 'Crystal Hollow Echoes', 'Grottes de cristal'],
   ['lumi', 'Glowmoss Lullaby', 'Forêt luminescente'], ['enfers', 'Brimstone March', 'Les Enfers'],
   ['ciel', 'Skyward Isles', 'Îles célestes'], ['neant', 'Hollow of the Bag', 'Le Néant'],
-  ['boss', 'Rage des démons', 'Antres de boss'], ['donjon', 'Torchlit Depths', 'Donjons'],
+  ['boss', 'Rage des démons', 'Antres de boss'], ['donjon', 'Torchlit Depths', 'Donjons'], ['eveil', 'Ombre éveillée', 'Fond du sac éveillé'],
 ];
 export const hasTrack = name => !!TRACKS[name];
 // Juke-box : un morceau choisi par le joueur passe avant la musique du moment.

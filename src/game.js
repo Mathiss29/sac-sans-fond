@@ -1,6 +1,6 @@
 // Logique d'une expédition : entités, combat, récolte, sac et Déchirure.
 import { CLASS_ULTS, CLASS_ULT_GOAL, ENEMIES, HEROES, HERO_ORDER, ALL_HEROES, GOLD_WISP, TIERS, FULL_BONUS, OVERFLOW_RATE, BASE, MAP, ARENA, EVENTS, EVENT_WINDOWS, STAGES, ULTS, bagMax, tierOf } from './data.js';
-import { rollItem, RARITIES as GEAR_RARITIES, DROP, KINDS, TROPHY_RARITY } from './gear.js';
+import { rollItem, RARITIES as GEAR_RARITIES, DROP, KINDS, TROPHY_RARITY, ASTRAL } from './gear.js';
 import { CARD_DROP, rollCard } from './cards.js';
 import { SPECIES, speciesOfZone } from './pets.js';
 
@@ -704,7 +704,7 @@ function damage(world, e, amount, slow, from, type) {
     killEnemy(world, e);
     // mythique Éclatement : l'ennemi tué par le givre explose et blesse ses voisins
     if (type === 'mage' && st.myths && st.myths.shatter) {
-      for (const o of world.enemies) if (!o.dead && o !== e && d2(o, e) < 60 * 60) damage(world, o, amount * 0.5, 0, e, 'shard');
+      for (const o of world.enemies) if (!o.dead && o !== e && d2(o, e) < 60 * 60) damage(world, o, amount * (st.myths.shatter > 1 ? 1 : 0.5), 0, e, 'shard');
       burst(world, e.x, e.y, 10, ['#aee6ff', '#ffffff', '#5a8cdc'], 160, 2, 0, 0.4);
       world.fx.push({ kind: 'ring', x: e.x, y: e.y, r0: 6, r1: 60, t: 0.3, life: 0.3, color: '#aee6ff' });
     }
@@ -724,6 +724,8 @@ function maybePouch(world, e) {
   if (!e.boss && r.pouches >= DROP.perRun) return;
   if (Math.random() >= ch) return;
   r.pouches++;
+  // renaissance : le premier boss vaincu après chaque renaissance lâche une besace astrale
+  if (e.boss && gc.astralGift && !r.astralGift) { r.astralGift = true; dropPouch(world, e, rollItem(gc, 0, Math.random, ASTRAL), false); return; }
   dropPouch(world, e, rollItem(gc, 0), false);
 }
 function dropPouch(world, e, item, golden) {
@@ -737,8 +739,9 @@ function dropPouch(world, e, item, golden) {
   if (big) {
     shake(world, 4 + rar * 2); sfx(world, rar >= 3 ? 'legend' : 'tier', { rar });
     world.fx.push({ kind: 'ring', x: e.x, y: e.y, r0: 10, r1: 90 + rar * 20, t: 0.6, life: 0.6, color: GEAR_RARITIES[rar].color });
-    burst(world, e.x, e.y, 16 + rar * 8, [GEAR_RARITIES[rar].color, '#ffffff', '#fff3a8'], 260, 2, 0, 0.8);
-    if (rar >= 3) world.events.push({ kind: 'banner', title: `${name} !`, sub: 'Une besace rare vient de tomber' });
+    burst(world, e.x, e.y, 16 + rar * 8, rar >= ASTRAL ? ['#8ff4ff', '#ffffff', '#ffb8f0', '#c8a8ff'] : [GEAR_RARITIES[rar].color, '#ffffff', '#fff3a8'], 260, 2, 0, 0.8);
+    if (rar >= ASTRAL) world.events.push({ kind: 'banner', big: true, title: `${name} !`, sub: 'Une besace tombée des étoiles' });
+    else if (rar >= 3) world.events.push({ kind: 'banner', title: `${name} !`, sub: 'Une besace rare vient de tomber' });
   } else sfx(world, 'gold');
 }
 function gotItem(world, item) {
@@ -746,8 +749,9 @@ function gotItem(world, item) {
   r.items.push(item);
   // mythique Temps volé : chaque besace ramassée rallonge l'expédition
   if (world.stats.myths && world.stats.myths.hourglass && world.phase === 'expedition' && world.mode === 'map') {
-    r.duration += 2;
-    const b = bagPos(world); world.texts.push({ x: b.x, y: b.y - 60, text: '+2 s', color: '#ff4a5a', size: 22, life: 1.2 });
+    const add = world.stats.myths.hourglass > 1 ? 3 : 2;   // astral : +3 s
+    r.duration += add;
+    const b = bagPos(world); world.texts.push({ x: b.x, y: b.y - 60, text: `+${add} s`, color: world.stats.myths.hourglass > 1 ? '#8ff4ff' : '#ff4a5a', size: 22, life: 1.2 });
   }
 }
 // avant de vider le sol : les besaces ne se perdent jamais
@@ -851,7 +855,7 @@ function killEnemy(world, e) {
   }
   cardKill(world, e);
   const my = world.stats.myths || {};
-  if (my.midas && !e.boss && !e.event && Math.random() < 0.05) {
+  if (my.midas && !e.boss && !e.event && Math.random() < (my.midas > 1 ? 0.08 : 0.05)) {
     e.value *= 5; world.texts.push({ x: e.x, y: e.y - 30, text: 'Midas !', color: '#ffd246', size: 18, life: 1 });
   }
   const pieces = e.boss ? splitLoot(e.value, n, 3, 30) : e.event ? (e.value > 0.5 ? splitLoot(e.value, 14, 2, 14) : []) : e.gold ? splitLoot(e.value, n, 1, 8) : splitLoot(e.value, n, 3, 12);
@@ -1238,7 +1242,7 @@ function updateHeroes(world, dt) {
         for (const e of world.enemies) if (!e.dead && d2(e, t) < (def.cleave * (s.cleave || 1) + e.r) ** 2) damage(world, e, dmg, 0, u, u.type);
         if (def.steal && Math.random() < def.steal * (s.steal || 1) && !t.event) { dropCoin(world, t.x, t.y, 'coin', Math.max(0.5, t.value * 0.15 * (s.stealValue || 1))); world.texts.push({ x: t.x, y: t.y - 20, text: 'chipé !', color: '#c8d0dc', size: 11, life: 0.5 }); }
         if (has.knB) u.rage = Math.min(1, (u.rage || 0) + 0.06);
-        if (s.myths && s.myths.quake && Math.random() < 0.25) {   // mythique Séisme
+        if (s.myths && s.myths.quake && Math.random() < (s.myths.quake > 1 ? 0.4 : 0.25)) {   // mythique Séisme
           for (const e of world.enemies) if (!e.dead && d2(e, u) < 100 * 100) damage(world, e, dmg * 1.5, 0, u, u.type);
           world.fx.push({ kind: 'ring', x: u.x, y: u.y + 8, r0: 10, r1: 100, t: 0.4, life: 0.4, color: '#ffcf4a' }); shake(world, 3);
         }
@@ -1262,7 +1266,7 @@ function updateHeroes(world, dt) {
         if (u.type === 'archer' && s.doubleShot && Math.random() < s.doubleShot) { const o = others(1)[0]; shot(o || t); }
         if (u.type === 'mage' && s.archmage && Math.random() < 1 / 3) { const o = others(1)[0]; shot(o || t); }
         // mythique Écho : une note sur trois est rejouée vers une autre cible
-        if (u.type === 'bard' && s.myths && s.myths.echo && Math.random() < 1 / 3) {
+        if (u.type === 'bard' && s.myths && s.myths.echo && Math.random() < (s.myths.echo > 1 ? 1 / 2 : 1 / 3)) {
           let o = null, bd = reach * reach;
           for (const e of world.enemies) { if (e.dead || e === t) continue; const dd = d2(e, u); if (dd < bd) { bd = dd; o = e; } }
           if (o) world.arrows.push({ cfx: classFx(world, u.type), kind: 'note', x: u.x, y: u.y - 12, target: o, damage: dmg, type: u.type, dx: 0, dy: 0, speed: def.speed, aoe: 0, slow: 0 });
@@ -1680,7 +1684,7 @@ function updateArrows(world, dt) {
         if (!next && (a.bounces > 0 || myth)) {
           let bd = 200 * 200;
           for (const e of world.enemies) { if (e.dead || hit.has(e)) continue; const dd = d2(e, t); if (dd < bd) { bd = dd; next = e; } }
-          if (next) extra.push({ ...a, x: t.x, y: t.y, target: next, bounces: a.bounces > 0 ? a.bounces - 1 : 0, bounced: true, hit, done: false });
+          if (next) extra.push({ ...a, x: t.x, y: t.y, target: next, bounces: a.bounces > 0 ? a.bounces - 1 : myth > 1 ? 1 : 0, bounced: true, hit, done: false });
         }
       }
     }
