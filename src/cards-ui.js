@@ -3,7 +3,7 @@
 import { ZONES, ENEMIES } from './data.js';
 import { enemyFrameIcon, enemyFrameCount, enemyIcon } from './render.js';
 import { CARDS, CARD_IDS, CARD_RARITIES, STAR_MAX, STAR_COPIES, cardText, cardSlots, cardsOf, cardRegion, cardBg, cardSrcName, cardLook,
-  cardsOfSave, toNextStar, toggleCard, starCap, CARD_ART, SECRET, ALBUMS, albumIds, albumDone, albumOf, albumName } from './cards.js';
+  cardsOfSave, toNextStar, toggleCard, starCap, CARD_ART, SECRET, ALBUMS, albumIds, albumDone, albumOf, albumName, CARD_TITLES, cardTitles, titleProgress } from './cards.js';
 
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
@@ -129,7 +129,7 @@ export function renderCards(box, C) {
   } else {
     const ban = h('div', 'tcAlbum' + (nDone ? ' done' : ''));
     ban.append(h('b', '', `Albums complétés ${nDone} / ${ALBUMS.length}`), h('span', '', 'Complète toutes les cartes d\'une région pour un bonus permanent, même sans les équiper.'));
-    list.append(ban);
+    list.append(ban, titlesBox(s));
   }
   const groups = [];
   for (const id of [...CARD_IDS, SECRET].filter(inFilter)) { const src = CARDS[id].src; let g = groups.find(g => g.src === src); if (!g) groups.push(g = { src, ids: [] }); g.ids.push(id); }
@@ -209,6 +209,22 @@ export function renderCards(box, C) {
     root.append(load);
     box.append(root);
   }
+}
+
+// Titres de collectionneur : le plus haut gagné, puis tous les titres avec leur progression
+function titlesBox(s) {
+  const got = cardTitles(s), box = h('div', 'tcTitles');
+  box.append(h('b', '', got.length ? `🏅 ${got[got.length - 1].name}` : '🏅 Aucun titre de collectionneur'), h('span', 'n', `titres ${got.length} / ${CARD_TITLES.length}`));
+  const row = h('div', 'tcTitleRow');
+  for (const t of CARD_TITLES) {
+    const n = titleProgress(s, t), on = n >= t.goal;
+    const chip = h('div', 'tcTitle' + (on ? ' on' : ''));
+    chip.title = `${t.goal} ${t.what} : ${t.text}`;
+    chip.append(h('i', '', t.name), h('em', '', on ? '✓ ' + t.text : `${n} / ${t.goal} ${t.what}`));
+    row.append(chip);
+  }
+  box.append(row);
+  return box;
 }
 
 // ---------- Classeur : on feuillette les albums, deux pages à la fois ----------
@@ -291,6 +307,7 @@ export function showCardReveal(got, C, done) {
     flip.append(h('div', 'tcTag' + (o.isNew || o.up || o.shiny ? ' hot' : ''), tag));
     if (o.secret) flip.append(h('div', 'tcTag album', 'Collection complète ! Le Vieux Mage double les bonus des albums'));
     if (o.album) flip.append(h('div', 'tcTag album', `Album ${o.album.name} complet ! ${o.album.text}`));
+    for (const t of o.titles || []) flip.append(h('div', 'tcTag album', `Titre « ${t.name} » ! ${t.text}`));
     if (o.shiny) flip.classList.add('shinyFlip');
     flip.style.setProperty('--r', CARD_RARITIES[CARDS[o.id].rarity].color);
     flip.classList.add('tr' + CARDS[o.id].rarity);

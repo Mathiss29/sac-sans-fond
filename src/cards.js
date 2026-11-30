@@ -145,10 +145,10 @@ export const toNextStar = cd => cd.stars >= STAR_MAX ? 0 : STAR_COPIES[cd.stars]
 // Ajoute les cartes trouvées : nouvelle carte, copie vers l'étoile suivante, ou éclats au maximum.
 export function addCards(save, ids, gearOf) {
   const c = cardsOfSave(save), out = [], cap = starCap(save);
-  const before = ALBUMS.filter(a => albumDone(save, a.key)).map(a => a.key);
+  const before = ALBUMS.filter(a => albumDone(save, a.key)).map(a => a.key), tBefore = cardTitles(save).map(t => t.id), sc = shinyChance(save);
   for (const id of ids) {
     if (!CARDS[id]) continue;
-    const have = c.cards[id], shiny = Math.random() < SHINY_CHANCE;
+    const have = c.cards[id], shiny = Math.random() < sc;
     if (!have) { c.cards[id] = { stars: 1, copies: 0, isNew: true, ...(shiny ? { shiny: true } : {}) }; c.news++; out.push({ id, isNew: true, stars: 1, shiny }); continue; }
     // une copie brillante rend la carte brillante pour de bon (et compte quand même comme copie)
     const shinyNow = shiny && !have.shiny;
@@ -166,6 +166,9 @@ export function addCards(save, ids, gearOf) {
     const o = [...out].reverse().find(o => albumIds(a.key).includes(o.id));
     if (o) o.album = { name: albumName(a.key), text: a.text };
   }
+  // nouveau titre : annoncé sur la dernière carte
+  const tNew = cardTitles(save).filter(t => !tBefore.includes(t.id));
+  if (tNew.length && out.length) out[out.length - 1].titles = tNew.map(t => ({ name: t.name, text: t.text }));
   // place libre : la carte s'équipe toute seule (une seule carte de boss)
   for (const o of out) if (o.isNew && c.eq.length < cardSlots(save.level) && !(CARDS[o.id].boss && c.eq.some(e => CARDS[e].boss))) c.eq.push(o.id);
   return out;
@@ -196,6 +199,27 @@ export const albumOf = key => ALBUMS.find(a => a.key === key);
 export const albumDone = (save, key) => { const have = (save.curio && save.curio.cards) || {}; return albumIds(key).every(id => have[id]); };
 export const albumName = key => key === 'boss' ? 'Boss' : key === 'special' ? 'Spéciales' : (ZONES.find(z => z.id === key) || {}).name || key;
 
+// ---------- Titres de collectionneur ----------
+// Gagnés pour toujours selon la collection ; chacun donne un petit bonus permanent.
+const CNT = {
+  owned: s => CARD_IDS.filter(id => s.curio.cards[id]).length,
+  shiny: s => CARD_IDS.filter(id => (s.curio.cards[id] || {}).shiny).length,
+  five: s => CARD_IDS.filter(id => (s.curio.cards[id] || {}).stars >= STAR_MAX).length,
+  albums: s => ALBUMS.filter(a => albumDone(s, a.key)).length,
+};
+export const CARD_TITLES = [
+  ['curieux', 'Curieux', 'owned', 10, 'cartes différentes', 'gold', 3, 'Butin +3 %'],
+  ['pie', 'Œil de pie', 'shiny', 1, 'carte brillante', 'cards', 10, 'Cartes trouvées +10 %'],
+  ['collec', 'Collectionneur', 'owned', 30, 'cartes différentes', 'gold', 5, 'Butin +5 %'],
+  ['chasseur', 'Chasseur de brillantes', 'shiny', 5, 'cartes brillantes', 'shiny', 2, 'Cartes brillantes ×2'],
+  ['etoile', 'Étoilé', 'five', 5, 'cartes à 5 étoiles', 'dmg', 5, 'Dégâts +5 %'],
+  ['archiv', 'Archiviste', 'albums', 6, 'albums complets', 'time', 3, '+3 s par expédition'],
+  ['grand', 'Grand archiviste', 'albums', 12, 'albums complets', 'crit', 5, 'Critiques +5 %'],
+].map(([id, name, cnt, goal, what, fx, v, text]) => ({ id, name, cnt, goal, what, fx, v, text }));
+export const titleProgress = (save, t) => save.curio && save.curio.cards ? Math.min(t.goal, CNT[t.cnt](save)) : 0;
+export const cardTitles = save => CARD_TITLES.filter(t => titleProgress(save, t) >= t.goal);
+export const shinyChance = save => SHINY_CHANCE * (cardTitles(save).some(t => t.fx === 'shiny') ? 2 : 1);
+
 // Bonus des cartes équipées. Les bonus chiffrés rejoignent ceux de l'équipement (out) ;
 // les effets de jeu vont dans out.cardFx, lu par game.js.
 const STAT_FX = ['gold', 'glove', 'goldWisp', 'event', 'tear', 'time'];
@@ -218,6 +242,11 @@ export function cardBonus(save, out, heroes) {
     if (HERO_FX.includes(a.fx)) { for (const k of heroes) out[a.fx][k] = (out[a.fx][k] || 0) + a.v; }
     else if (STAT_FX.includes(a.fx)) out[a.fx] = (out[a.fx] || 0) + a.v;
     else fx[a.fx] = (fx[a.fx] || 0) + a.v;
+  }
+  for (const t of cardTitles(save)) {
+    if (HERO_FX.includes(t.fx)) { for (const k of heroes) out[t.fx][k] = (out[t.fx][k] || 0) + t.v; }
+    else if (STAT_FX.includes(t.fx)) out[t.fx] = (out[t.fx] || 0) + t.v;
+    else if (t.fx !== 'shiny') fx[t.fx] = (fx[t.fx] || 0) + t.v;
   }
   return out;
 }

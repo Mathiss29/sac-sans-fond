@@ -1374,6 +1374,14 @@ body span.nDown { color: #ff7a6a; }
 .tcAlbum b { font: 400 12px var(--ui); text-transform: uppercase; letter-spacing: .06em; color: #e7d3a1; }
 .tcAlbum span { font: 400 12px var(--body); color: var(--ink); }
 .tcAlbum.done { border-color: #ffd246; --r: #ffd246; } .tcAlbum.done span { color: #ffd246; }
+.tcTitles { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 10px; margin-bottom: 4px; background: #141a11; border: 2px solid #3c4830; border-radius: 3px; }
+.tcTitles > b { font: 400 13px var(--ui); text-transform: uppercase; letter-spacing: .06em; color: #ffd246; }
+.tcTitles > .n { font: 400 11px var(--ui); color: #8a9a78; text-transform: uppercase; letter-spacing: .05em; }
+.tcTitleRow { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
+.tcTitle { display: flex; flex-direction: column; padding: 3px 6px; border: 1px solid #3c4830; border-radius: 2px; background: #10150d; opacity: .7; }
+.tcTitle i { font: 400 11px var(--ui); font-style: normal; text-transform: uppercase; letter-spacing: .04em; color: #c9b98c; }
+.tcTitle em { font: 400 11px var(--body); font-style: normal; color: #8a9a78; }
+.tcTitle.on { border-color: #ffd246; opacity: 1; } .tcTitle.on i, .tcTitle.on em { color: #ffd246; }
 .tcTag.album { color: #ffd246; text-shadow: 0 0 10px #ffd246; text-align: center; max-width: 240px; }
 /* zoom d'une carte */
 .tc-big:not(.unknown) { cursor: zoom-in; }
