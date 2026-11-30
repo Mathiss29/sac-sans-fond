@@ -1,7 +1,7 @@
 // Onglet Compagnie : équipement des lignées, forge (affinage), réserve et recyclage ; écran « Sers-toi ! ».
 import { HEROES, HERO_ORDER } from './data.js';
 import { TREE_ICONS, treeIcons } from './sprites.js';
-import { TROPHY_RARITY, RARITIES, GEAR_ICONS, ICON_FALLBACK, WEAPONS, KINDS, CHARM_KINDS, SETS, MYTHS, setOf, setCount, mythText, albumKey, albumBonus, ALBUM_STEP, STAT_TEXT, SLOTS, reserveSize, rerollCost, rerollAlt, REFINE_MAX, CATALOG_SIZE, LUCK_MAX, LUCK_STEP, gearOf, itemName, itemIcon, itemText, itemEffects,
+import { TROPHY_RARITY, BASE_RARITIES, RARITIES, GEAR_ICONS, ICON_FALLBACK, WEAPONS, KINDS, CHARM_KINDS, SETS, MYTHS, setOf, setCount, mythText, albumKey, albumBonus, ALBUM_STEP, STAT_TEXT, SLOTS, reserveSize, rerollCost, rerollAlt, REFINE_MAX, CATALOG_SIZE, LUCK_MAX, LUCK_STEP, gearOf, itemName, itemIcon, itemText, itemEffects,
   isBetter, refineCost, refineChance, gearBonus, FORGE_TITLES, forgeTitles, forgeBest, forgeTitleText } from './gear.js';
 
 const $ = id => document.getElementById(id);
@@ -41,6 +41,7 @@ function rarFx(el, rarity) {
   if (rarity < 1) return el;
   const back = h('span', 'fxb'), front = h('span', 'fxf');
   if (rarity >= 3) back.append(h('i', 'rays'));
+  if (rarity >= 5) { back.append(h('i', 'nebula')); for (let i = 0; i < 5; i++) { const st = h('i', 'astar'); st.style.left = [12, 82, 50, 22, 74][i] + '%'; st.style.top = [18, 24, 8, 80, 78][i] + '%'; st.style.animationDelay = (i * 0.37) + 's'; front.append(st); } }
   if (rarity >= 2) {
     front.append(h('i', 'shine'));
     const n = rarity >= 3 ? 4 : 2;
@@ -87,7 +88,7 @@ export function initCompany(ctx) {
 }
 export function showView(v) { show(v); }
 function show(v) {
-  if (!['tree', 'curio', 'epic', 'pets', 'shop', 'quests'].includes(v) && !L('armory')) return;
+  if (!['tree', 'curio', 'epic', 'pets', 'shop', 'quests', 'reborn'].includes(v) && !L('armory')) return;
   view = v; open = v === 'company';
   $('treeWrap').hidden = v !== 'tree'; $('company').hidden = v !== 'company'; $('album').hidden = v !== 'album';
   if ($('curio')) $('curio').hidden = v !== 'curio';
@@ -95,8 +96,9 @@ function show(v) {
   if ($('pets')) $('pets').hidden = v !== 'pets';
   if ($('shop')) $('shop').hidden = v !== 'shop';
   if ($('quests')) $('quests').hidden = v !== 'quests';
+  if ($('reborn')) $('reborn').hidden = v !== 'reborn';
   document.querySelectorAll('#atelier .tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.view === v));
-  $('atelier').querySelector('.hintTxt').innerHTML = v === 'pets' ? 'Nourris tes familiers avec les friandises<br>ramassées en expédition' : v === 'shop' ? 'Achète une potion et un appât<br>avant de partir' : v === 'quests' ? 'Accepte une quête, puis remplis-la<br>pendant tes expéditions' : v === 'curio' ? 'Clique une carte pour l\'équiper<br>Achète avant de partir' : v === 'company' ? 'Clique un objet pour l\'équiper<br>Survole pour comparer'
+  $('atelier').querySelector('.hintTxt').innerHTML = v === 'reborn' ? 'Renais pour un monde plus dur<br>et des bonus permanents' : v === 'pets' ? 'Nourris tes familiers avec les friandises<br>ramassées en expédition' : v === 'shop' ? 'Achète une potion et un appât<br>avant de partir' : v === 'quests' ? 'Accepte une quête, puis remplis-la<br>pendant tes expéditions' : v === 'curio' ? 'Clique une carte pour l\'équiper<br>Achète avant de partir' : v === 'company' ? 'Clique un objet pour l\'équiper<br>Survole pour comparer'
     : v === 'album' ? 'Trouve des objets en expédition<br>pour remplir l\'album' : 'Clique une compétence pour l\'acheter<br>Glisse pour voir, molette pour zoomer';
   const g = gearOf(C.save);
   if (v === 'company') { g.news = 0; C.write(); }
@@ -187,7 +189,7 @@ function slotCard(g, s, big = true) {
   else if (it) {
     const nm = h('div', 'nm', itemName(it)); nm.style.color = RARITIES[it.rarity].color;
     txt.append(nm, h('div', 'eff', itemText(it, rf)));
-    if (it.myth) txt.append(h('div', 'myth', mythText(it)));
+    if (it.myth) txt.append(h('div', 'myth' + (it.rarity >= 5 ? ' astral' : ''), mythText(it)));
   } else txt.append(h('div', 'nm dim', 'Vide'));
   card.append(frame, txt);
   if (it && big) {
@@ -422,7 +424,7 @@ function detail(g, it) {
   const meta = h('div', 'meta', `${r.name} · ${it.kind === 'weapon' ? 'Arme des ' + HEROES[it.line].plural.toLowerCase() : 'Charme'} · Puissance ${it.power}`);
   const eff = h('div', 'eff', itemText(it));
   d.append(nm, meta, eff);
-  if (it.myth) d.append(h('div', 'myth', mythText(it)));
+  if (it.myth) d.append(h('div', 'myth' + (it.rarity >= 5 ? ' astral' : ''), mythText(it)));
   const sid = setOf(it);
   if (sid) d.append(h('div', 'set', `Ensemble ${SETS[sid].name} (${HEROES[SETS[sid].line].plural.toLowerCase()})`));
   // comparaison avec ce qui est équipé
@@ -493,9 +495,10 @@ function renderAlbum() {
     const grid = h('div', 'aGrid');
     for (const r of rows) {
       const row = h('div', 'aRow');
-      const anyFound = RARITIES.some((_, i) => found[r.key(i)]);
+      const rars = RARITIES.slice(0, (C.save.rebirth && C.save.rebirth.n) || Object.keys(found).some(k => k.endsWith(':5')) ? RARITIES.length : BASE_RARITIES);
+      const anyFound = rars.some((_, i) => found[r.key(i)]);
       row.append(h('div', 'aName', anyFound ? r.name : '???'));
-      RARITIES.forEach((_, i) => row.append(cell({ icon: r.icon, rarity: i }, r.key(i), r.names[Math.min(3, i)])));
+      rars.forEach((_, i) => row.append(cell({ icon: r.icon, rarity: i }, r.key(i), r.names[Math.min(3, i)])));
       grid.append(row);
     }
     sec.append(grid); box.append(sec);
@@ -517,9 +520,9 @@ export function showLoot(items, done) {
   const first = items.find(it => it.firstLeg || it.firstMyth);
   if (first) {   // annonce du tout premier légendaire (ou mythique)
     ov.classList.add('first');
-    const myth = !!first.firstMyth, ban = h('div', 'lootFirst' + (myth ? ' myth' : ''));
-    ban.append(h('div', 'k', myth ? 'Premier mythique !' : 'Premier légendaire !'),
-      h('div', 's', myth ? 'Le vieux mage : « Même moi, je n\'en ai vu qu\'un. Garde-le précieusement. »' : 'Le vieux mage : « Ah ! Ça, c\'est un objet de légende. Le sac commence à te respecter. »'));
+    const myth = !!first.firstMyth, astral = !!first.firstAstral, ban = h('div', 'lootFirst' + (myth ? ' myth' : '') + (astral ? ' astral' : ''));
+    ban.append(h('div', 'k', astral ? 'Premier astral !' : myth ? 'Premier mythique !' : 'Premier légendaire !'),
+      h('div', 's', astral ? 'Le vieux mage : « Il vient des étoiles… Seuls ceux qui renaissent peuvent le porter. »' : myth ? 'Le vieux mage : « Même moi, je n\'en ai vu qu\'un. Garde-le précieusement. »' : 'Le vieux mage : « Ah ! Ça, c\'est un objet de légende. Le sac commence à te respecter. »'));
     ov.append(ban);
     setTimeout(() => C.play('firstLegend'), 150);
   }
@@ -534,7 +537,7 @@ export function showLoot(items, done) {
     const tag = it.recycled ? 'Réserve pleine : recyclé' : isBetter(g, it) && C.save.level[{ archer: 'root', mage: 'mage', knight: 'knight', bard: 'bard' }[it.line]] ? 'Meilleur !' : 'Nouveau';
     card.append(h('div', 'tag' + (tag === 'Meilleur !' ? ' best' : ''), tag));
     card.append(h('div', 'eff', itemText(it)));
-    if (it.myth) card.append(h('div', 'myth', mythText(it)));
+    if (it.myth) card.append(h('div', 'myth' + (it.rarity >= 5 ? ' astral' : ''), mythText(it)));
     if (it.albumNew) card.append(h('div', 'album', '+1 dans l\'album'));
     row.append(card);
     if (it !== first) setTimeout(() => { C.play(it.rarity >= 2 ? 'tier' : 'gold'); }, (0.25 + i * 0.28) * 1000);

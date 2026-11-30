@@ -10,8 +10,12 @@ export const RARITIES = [
   { id: 'legendaire', name: 'Légendaire', color: '#ff9a3d', mult: 5, shards: 20 },
   // mythique : seulement après 2 victoires contre un boss ; porte un effet unique (voir MYTHS)
   { id: 'mythique', name: 'Mythique', color: '#ff4a5a', mult: 7, shards: 50 },
+  // astrale : réservée aux renaissances ; garde l'effet unique du mythique, en plus fort
+  { id: 'astrale', name: 'Astrale', color: '#8ff4ff', mult: 10, shards: 100 },
 ];
 export const MYTHIC = 4;
+export const ASTRAL = 5;
+export const BASE_RARITIES = 5;   // l'album compte les 5 raretés de base ; l'astrale s'ajoute après une renaissance
 
 // Effets uniques des objets mythiques. line : arme de cette lignée ; sinon charme (pour toute la compagnie)
 export const MYTHS = {
@@ -198,9 +202,9 @@ export function gearOf(save) {
 }
 
 const model = it => WEAPONS[it.line][it.model || 0];
-export const itemName = it => (it.kind === 'weapon' ? model(it).names : KINDS[it.kind].names)[Math.min(3, it.rarity)];
+export const itemName = it => (it.rarity >= ASTRAL && !(it.kind !== 'weapon' && KINDS[it.kind].trophy) ? '✧ ' : '') + (it.kind === 'weapon' ? model(it).names : KINDS[it.kind].names)[Math.min(3, it.rarity)];
 export const itemIcon = it => it.kind === 'weapon' ? model(it).icon : KINDS[it.kind].icon;
-export const CATALOG_SIZE = (Object.values(WEAPONS).reduce((t, l) => t + l.length, 0) + CHARM_KINDS.length) * RARITIES.length;
+export const CATALOG_SIZE = (Object.values(WEAPONS).reduce((t, l) => t + l.length, 0) + CHARM_KINDS.length) * BASE_RARITIES;
 // clé d'album : un modèle dans une rareté
 export const albumKey = it => it.kind === 'weapon' ? `w:${it.line}:${it.model || 0}:${it.rarity}` : `c:${it.kind}:${it.rarity}`;
 export const ALBUM_STEP = 10;          // une récompense tous les 10 objets découverts
@@ -217,19 +221,25 @@ export function itemEffects(it, refine = 0) {
 }
 export const itemValue = (it, refine = 0) => itemEffects(it, refine)[0][1];
 export const itemText = (it, refine = 0) => itemEffects(it, refine).map(([st, v]) => STAT_TEXT[st](String(v).replace('.', ','))).join(' · ');
-export const mythText = it => it.myth ? `✦ ${MYTHS[it.myth].title} : ${MYTHS[it.myth].text}` : '';
+// version astrale des effets uniques (plus forte)
+export const ASTRAL_MYTHS = { bounce: 'Chaque flèche rebondit sur deux ennemis de plus', shatter: 'Les ennemis tués par le givre explosent en éclats glacés, deux fois plus forts',
+  quake: '2 coups sur 5 lancent une onde de choc qui frappe tout autour', echo: '1 note sur 2 est rejouée aussitôt, sur une autre cible',
+  midas: '8 % des ennemis meurent en lâchant ×5 de pièces', hourglass: 'Chaque besace ramassée ajoute 3 s à l\'expédition' };
+export const mythText = it => !it.myth ? '' : it.rarity >= ASTRAL ? `✧ ${MYTHS[it.myth].title} astral : ${ASTRAL_MYTHS[it.myth]}` : `✦ ${MYTHS[it.myth].title} : ${MYTHS[it.myth].text}`;
 
 // Courbe de rareté : les raretés se débloquent en avançant dans le monde.
 // zone : région (0 = Clairière … 9 = Néant) ; hard : niveau II ; luck : besaces d'affilée sans épique.
 // Renvoie un poids par rareté, en % (la commune prend le reste).
+// Renaissance : ctx.rebornLuck multiplie rare et mieux (+10 % par renaissance), ctx.astral donne la rareté astrale.
 export const LUCK_STEP = 0.5, LUCK_MAX = 30;   // compteur de chance : +0,5 point d'épique par besace ratée, 15 points au plus
 export function rarityWeights(ctx = {}) {
-  const z = Math.max(0, ctx.zone || 0), hard = ctx.hard ? 1.5 : 1;
-  const rare = (18 + 2 * z) * hard;
-  const epic = z >= 1 ? (3 + 0.5 * (z - 1)) * hard + LUCK_STEP * Math.min(LUCK_MAX, ctx.luck || 0) : 0;
-  const leg = z >= 3 ? (1 + (z - 3) / 3) * hard : 0;
-  const myth = ctx.mythic && ctx.hard ? 0.5 : 0;
-  return [Math.max(0, 100 - rare - epic - leg - myth), rare, epic, leg, myth];
+  const z = Math.max(0, ctx.zone || 0), hard = ctx.hard ? 1.5 : 1, rb = ctx.rebornLuck || 1;
+  const rare = (18 + 2 * z) * hard * rb;
+  const epic = z >= 1 ? (3 + 0.5 * (z - 1)) * hard * rb + LUCK_STEP * Math.min(LUCK_MAX, ctx.luck || 0) : 0;
+  const leg = z >= 3 ? (1 + (z - 3) / 3) * hard * rb : 0;
+  const myth = ctx.mythic && ctx.hard ? 0.5 * rb : 0;
+  const astral = (ctx.astral || 0) * hard;
+  return [Math.max(0, 100 - rare - epic - leg - myth - astral), rare, epic, leg, myth, astral];
 }
 
 // Tirage d'un objet. ctx = { lines: lignées possédées, charms: charmes débloqués, ilvl, zone, hard, mythic, gear (pour le compteur de chance) }
@@ -247,7 +257,7 @@ export function rollItem(ctx, id, rnd = Math.random, minRarity = 0) {
   let it;
   if (weapon) { const line = lines[Math.floor(rnd() * lines.length)]; it = { id, kind: 'weapon', line, model: Math.floor(rnd() * WEAPONS[line].length), rarity, power }; }
   else it = { id, kind: CHARM_KINDS[Math.floor(rnd() * CHARM_KINDS.length)], rarity, power };
-  if (rarity === MYTHIC) it.myth = weapon ? Object.keys(MYTHS).find(m => MYTHS[m].line === it.line) : CHARM_MYTHS[Math.floor(rnd() * CHARM_MYTHS.length)];
+  if (rarity >= MYTHIC) it.myth = weapon ? Object.keys(MYTHS).find(m => MYTHS[m].line === it.line) : CHARM_MYTHS[Math.floor(rnd() * CHARM_MYTHS.length)];
   return it;
 }
 
@@ -279,7 +289,7 @@ export function weaponLook(it) {
   if (!it || it.rarity < 1) return null;
   const sid = setOf(it), hex = RARITIES[it.rarity].color;
   const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',');
-  return { r: it.rarity, col: (sid && SET_LOOK[sid]) || rgb, glow: it.rarity >= 2, myth: it.rarity >= 4 };
+  return { r: it.rarity, col: (sid && SET_LOOK[sid]) || rgb, glow: it.rarity >= 2, myth: it.rarity >= 4, astral: it.rarity >= ASTRAL };
 }
 
 // Défi de forge : titres permanents selon le meilleur affinage atteint (cumulatifs)
@@ -317,7 +327,7 @@ export function gearBonus(gear, level) {
       if (!(level[s.node] > 0)) continue;
       const it = gear.eq[k] && gear.eq[k][s.id];
       if (!it) continue;
-      if (it.myth) out.myths[it.myth] = true;
+      if (it.myth) out.myths[it.myth] = Math.max(out.myths[it.myth] || 0, it.rarity >= ASTRAL ? 2 : 1);   // 2 = astral, plus fort
       if (s.id === 'weapon') out.looks[k] = weaponLook(it);
       for (const [st, v] of itemEffects(it, (gear.ref[k] || {})[s.id] || 0)) add(st, v * (it.trophy ? 1 + 0.25 * (level.trophyRank || 0) : 1), k);
     }

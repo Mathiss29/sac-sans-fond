@@ -7,10 +7,12 @@ import { NODES } from './tree.js';
 import { showView } from './company.js';
 import { setVolumes, TRACK_TITLES, hasTrack, setJuke, jukeTrack } from './audio.js';
 import { copyReport } from './bugreport.js';
+import { CHALLENGES, roman } from './rebirth.js';
 export const VERSION = '1.0.15';
 // Journal des versions, du plus récent au plus ancien.
 export const JOURNAL = [
   ['1.0.15', 'Albums de cartes', ['Complète toutes les cartes d\'une région pour un bonus permanent, même sans les équiper (12 albums)', 'Nouveau classeur : feuillette tes albums page par page', 'Une carte secrète attend celui qui réunit les 59 cartes', 'Un clic sur la grande carte l\'affiche en plein écran']],
+  ['1.0.14', 'La renaissance', ['Après l\'Ombre du sac au Néant II, ta compagnie peut renaître : tout repart de la Clairière, dans un monde plus dur (PV des ennemis ×2, butin ×1,5 à chaque renaissance) et avec +10 % de chance de rareté', 'Les âmes gagnées à chaque renaissance s\'échangent dans l\'Autel des âmes : 10 bonus permanents (dégâts, butin, temps, besaces, rareté astrale…)', 'Nouvelle rareté astrale, réservée aux renaissances : effet unique renforcé, cadre d\'étoiles et besace bleu nuit', 'Le premier boss vaincu après chaque renaissance lâche une besace astrale', 'Une étoile tourne autour du sac par renaissance, et les héros portent une auréole', 'Ombre éveillée : un boss réservé aux renaissances, au fond du sac (+15 âmes et une besace astrale à la première victoire de chaque vie)', 'Un défi par vie (sans classe, sans cartes, éclair, sans forge, frugal) : réussi, les âmes de la renaissance sont ×1,5', 'Classement de tes renaissances dans l\'Épopée : temps, expéditions, record, âmes, défi', 'Tenue astrale dans la garde-robe à la 3e renaissance', 'Succès « Sans faute » : 3 défis réussis d\'affilée = âmes +10 % pour toujours', 'Compteur d\'âmes pendant l\'expédition, avec ce que rapporterait une renaissance', 'Prêt pour une musique propre à l\'Ombre éveillée', 'Merci Mycs pour l\'idée !']],
   ['1.0.13', 'Cartes illustrées', ['Les 59 cartes ont maintenant leur propre illustration peinte']],
   ['1.0.12', 'Des sacs peints', ['Le sac est peint pour chaque matière (toile, cuir, soie, céleste, démon, néant) et change d\'allure en se remplissant : presque vide, rond, plein de pièces, puis prêt à craquer', 'Les besaces de butin sont peintes selon leur rareté, et la besace en or brille', 'Les icônes de sac de l\'arbre utilisent les nouveaux sacs']],
   ['1.0.11', 'Un monde peint', ['Les 10 régions d\'expédition sont peintes : sol, décor, eau et chemins propres à chaque région (lave aux Enfers, nuages au ciel, vide étoilé au Néant)', 'Les arbres passent devant les héros et deviennent transparents quand on passe derrière, et ils se balancent au vent', 'Les 10 antres de boss et les 3 salles de donjon (crypte, bibliothèque, trésor) ont chacun leur décor peint, avec leurs lueurs', 'Nouvelle carte du monde peinte', 'L\'arbre de compétences se trouve maintenant dans l\'atelier du vieux mage']],
@@ -41,7 +43,7 @@ export function recordRun(save, r, gained) {
   const b = save.bestiary || (save.bestiary = {});
   for (const [k, n] of Object.entries(r.killsBy || {})) b[k] = (b[k] || 0) + n;
 }
-export const costumesWon = save => COSTUMES.filter(c => Object.values(save.bosses || {}).filter(v => v > 0).length >= c.need);
+export const costumesWon = save => COSTUMES.filter(c => c.reborn ? ((save.rebirth && save.rebirth.n) || 0) >= c.reborn : Object.values(save.bosses || {}).filter(v => v > 0).length >= c.need);
 export function heroTints(save) {
   if (!(save.level.looks > 0)) return {};
   const out = {};
@@ -63,14 +65,16 @@ const fmtTime = s => { s = Math.floor(s); const hh = Math.floor(s / 3600), mm = 
 function render() {
   const box = $('epic'); box.innerHTML = '';
   const nav = h('nav', 'epNav');
-  for (const [id, label] of [['epic', 'Ton épopée'], ['beasts', 'Bestiaire'], ['classes', 'Classes'], ['looks', 'Garde-robe'], ['juke', 'Juke-box'], ['opts', 'Options et journal']]) {
+  const subs = [['epic', 'Ton épopée'], ['beasts', 'Bestiaire'], ['classes', 'Classes'], ['looks', 'Garde-robe'], ['juke', 'Juke-box'], ['opts', 'Options et journal']];
+  if (C.save.rebirth && C.save.rebirth.n) subs.splice(1, 0, ['reborn', 'Renaissances']);
+  for (const [id, label] of subs) {
     const b = h('button', 'cSubTab' + (sub === id ? ' on' : ''), label); b.type = 'button';
     b.onclick = () => { sub = id; render(); };
     nav.append(b);
   }
   box.append(nav);
   const body = h('div', 'epBody'); box.append(body);
-  if (sub === 'epic') renderEpic(body); else if (sub === 'beasts') renderBeasts(body); else if (sub === 'classes') renderClasses(body); else if (sub === 'opts') renderOpts(body); else if (sub === 'juke') renderJuke(body); else renderLooks(body);
+  if (sub === 'reborn') renderReborn(body); else if (sub === 'epic') renderEpic(body); else if (sub === 'beasts') renderBeasts(body); else if (sub === 'classes') renderClasses(body); else if (sub === 'opts') renderOpts(body); else if (sub === 'juke') renderJuke(body); else renderLooks(body);
 }
 
 function renderEpic(body) {
@@ -86,6 +90,7 @@ function renderEpic(body) {
     ['Boss de niveau vaincus', `${won} / ${LEVELS.length}`], ['Meilleur sac', TIERS[Math.min(TIERS.length - 1, s.maxTier || 0)].name], ['Compétences', `${bought} / ${live}`],
     ['Héros dans la compagnie', `${heroes} / ${ALL_HEROES.length}`], ['Cartes', String(cards)], ['Objets découverts', String(items)],
   ];
+  if (s.rebirth && s.rebirth.n) tiles.push(['Renaissances', String(s.rebirth.n)], ['Âmes gagnées', String(s.rebirth.earned || 0)]);
   const grid = h('div', 'epTiles');
   for (const [a, v] of tiles) { const d = h('div', 'epTile'); d.append(h('span', 'epV', v), h('span', 'epK', a)); grid.append(d); }
   body.append(grid);
@@ -103,6 +108,28 @@ function renderEpic(body) {
   }
   body.append(h('h3', '', 'Régions'), fr);
 }
+
+// Classement des renaissances : une ligne par vie, les meilleurs temps, expéditions et records en or
+function renderReborn(body) {
+  const r = C.save.rebirth || {}, hist = r.history || [];
+  body.append(h('h3', '', `Tes renaissances · ${r.n || 0}`));
+  if (!hist.length) { body.append(h('p', 'cuHint', 'Le classement se remplit à chaque renaissance.')); return; }
+  body.append(h('p', 'cuHint', 'Une ligne par vie. ★ : ton meilleur temps, le moins d\'expéditions et ton plus gros record.'));
+  const minT = Math.min(...hist.map(e => e.time || Infinity)), minE = Math.min(...hist.map(e => e.exps || Infinity)), maxB = Math.max(...hist.map(e => e.best || 0));
+  const t = h('table', 'epRebTable'), hd = h('tr');
+  for (const c of ['Renaissance', 'Temps de jeu', 'Expéditions', 'Record', 'Âmes', 'Défi', 'Ombre éveillée']) hd.append(h('th', '', c));
+  t.append(hd);
+  for (const e of [...hist].reverse()) {
+    const tr = h('tr');
+    tr.append(h('td', '', ROMAN_N(e.n)), h('td', e.time === minT ? 'best' : '', fmtTime(e.time || 0)), h('td', e.exps === minE ? 'best' : '', String(e.exps || 0)),
+      h('td', e.best === maxB ? 'best' : '', C.fmt(e.best || 0)), h('td', '', '+' + (e.gain || 0)),
+      h('td', e.challenge ? (e.challengeOk ? 'ok' : 'ko') : '', e.challenge ? (CHALLENGES[e.challenge] ? CHALLENGES[e.challenge].name : e.challenge) + (e.challengeOk ? ' ✓' : ' ✗') : '—'),
+      h('td', '', e.awake ? `${e.awake} fois` : '—'));
+    t.append(tr);
+  }
+  body.append(t);
+}
+const ROMAN_N = n => roman(n);
 
 // bestiaire animé : les créatures déjà vues bougent (6 images par seconde)
 let anim = [], animTimer = null;
@@ -207,9 +234,10 @@ function renderLooks(body) {
     const opts = h('div', 'epLookOpts');
     for (const c of COSTUMES) {
       const ok = won.includes(c.id), cur = (s.looks[k] || 'base') === c.id;
-      const b = h('button', 'epLook' + (cur ? ' on' : ''), ok ? c.name : `🔒 ${c.need}`); b.type = 'button';
+      if (c.reborn && !ok && !((s.rebirth && s.rebirth.n) > 0)) continue;   // la tenue astrale reste cachée avant la 1re renaissance
+      const b = h('button', 'epLook' + (cur ? ' on' : '') + (c.reborn ? ' astral' : ''), ok ? c.name : `🔒 ${c.reborn ? '✧' + c.reborn : c.need}`); b.type = 'button';
       b.style.setProperty('--t', c.tint || '#c4c8b2'); b.disabled = !ok;
-      b.title = ok ? c.name : `Bats ${c.need} boss de niveau`;
+      b.title = ok ? c.name : c.reborn ? `Renais ${c.reborn} fois` : `Bats ${c.need} boss de niveau`;
       b.onclick = () => { s.looks[k] = c.id; C.write(); C.onChange(); render(); };
       opts.append(b);
     }

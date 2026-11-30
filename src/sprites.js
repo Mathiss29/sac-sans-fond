@@ -539,7 +539,22 @@ export function loadBagSheets(base = 'assets/sprites/sacs/') {
   })));
 }
 
-// Besaces peintes : commune, rare, épique, légendaire, mythique, puis la besace en or.
+// Repeint une image aux couleurs astrales (nuit indigo → cyan → blanc), selon la luminosité de chaque pixel.
+const ASTRAL_RAMP = [[22, 16, 70], [70, 60, 190], [120, 200, 255], [190, 250, 255], [255, 255, 255]];
+export function astralize(src) {
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const x = c.getContext('2d'); x.drawImage(src, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    if (!p[i + 3]) continue;
+    const l = Math.min(0.999, (0.3 * p[i] + 0.55 * p[i + 1] + 0.15 * p[i + 2]) / 255 * 1.25);
+    const f = l * (ASTRAL_RAMP.length - 1), k = Math.floor(f), t = f - k, A = ASTRAL_RAMP[k], B = ASTRAL_RAMP[k + 1];
+    for (let j = 0; j < 3; j++) p[i + j] = Math.round(A[j] + (B[j] - A[j]) * t);
+  }
+  x.putImageData(d, 0, 0);
+  return c;
+}
+// Besaces peintes : commune, rare, épique, légendaire, mythique, puis la besace en or (et l'astrale, repeinte, en 6).
 export function loadSatchelSheet(src = 'assets/sprites/sacs/besaces.png', cw = 36, ch = 35) {
   return new Promise(ok => {
     const im = new Image();
@@ -550,6 +565,7 @@ export function loadSatchelSheet(src = 'assets/sprites/sacs/besaces.png', cw = 3
         c.getContext('2d').drawImage(im, k * cw, 0, cw, ch, 0, 0, cw, ch);
         SPR.satchels.push(c);
       }
+      SPR.satchels[6] = astralize(SPR.satchels[4]);   // besace astrale : la mythique repeinte en couleurs d'étoiles
       ok(true);
     };
     im.onerror = () => ok(false);
