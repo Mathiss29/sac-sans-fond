@@ -1,5 +1,5 @@
 // Logique d'une expédition : entités, combat, récolte, sac et Déchirure.
-import { CLASS_ULTS, CLASS_ULT_GOAL, ENEMIES, HEROES, HERO_ORDER, ALL_HEROES, GOLD_WISP, TIERS, FULL_BONUS, OVERFLOW_RATE, BASE, MAP, ARENA, EVENTS, EVENT_WINDOWS, STAGES, ULTS, bagMax, tierOf } from './data.js';
+import { CLASS_ULTS, CLASS_ULT_GOAL, ENEMIES, HEROES, HERO_ORDER, ALL_HEROES, GOLD_WISP, TIERS, FULL_BONUS, OVERFLOW_RATE, OVERFLOW_CAP, TRIPLE_RATE, TRIPLE_CAP, BASE, MAP, ARENA, EVENTS, EVENT_WINDOWS, STAGES, ULTS, bagMax, tierOf } from './data.js';
 import { rollItem, RARITIES as GEAR_RARITIES, DROP, KINDS, TROPHY_RARITY, ASTRAL } from './gear.js';
 import { CARD_DROP, rollCard } from './cards.js';
 import { SPECIES, speciesOfZone } from './pets.js';
@@ -634,7 +634,7 @@ export function dropHero(world, x, y) {
 function nearestEnemy(world, p, zone = null) {
   let best = null, bd = Infinity;
   for (const e of world.enemies) {
-    if (e.dead) continue;
+    if (e.dead || e.shield) continue;   // bulle : les héros visent d'abord les gardes
     if (zone && (e.x - zone.x) ** 2 + (e.y - zone.y) ** 2 > FOCUS_R * FOCUS_R) continue;
     const d = d2(p, e);
     if (d < bd) { bd = d; best = e; }
@@ -916,7 +916,12 @@ function addToBag(world, value) {
   const before = tierOf(r.bag, s);
   const into = Math.min(Math.max(0, max - r.bag), value);
   r.bag += into;
-  if (value - into > 0) { const rate = s.overflowRate || OVERFLOW_RATE, v = (value - into) * rate; r.overflow += v; r.lost = (r.lost || 0) + (value - into) * (1 - rate); world.events.push({ kind: 'coins', value: v }); }
+  if (value - into > 0) {
+    // surplus sauvé : au plus OVERFLOW_CAP sacs pleins par expédition, le reste est perdu
+    const rate = s.overflowRate || OVERFLOW_RATE, room = Math.max(0, max * OVERFLOW_CAP - r.overflow), v = Math.min(room, (value - into) * rate);
+    r.overflow += v; r.lost = (r.lost || 0) + (value - into) - v;
+    if (v > 0) world.events.push({ kind: 'coins', value: v });
+  }
   const after = tierOf(r.bag, s);
   if (after > before) { shake(world, 6); sfx(world, 'palier', { n: after }); burst(world, world.mapW / 2, world.mapH / 2 - 30, 40, [TIERS[after].glow, TIERS[after].color, '#ffffff'], 220, 2, 0, 0.9); }
   if (after > before) world.events.push({ kind: 'banner', title: TIERS[after].name + ' !', sub: `Déchirure ×${String(TIERS[after].mult).replace('.', ',')}` });
@@ -1240,7 +1245,8 @@ function updateHeroes(world, dt) {
       if (def.shot === 'melee') {
         // coup circulaire : touche la cible et tout ce qui est autour
         for (const e of world.enemies) if (!e.dead && d2(e, t) < (def.cleave * (s.cleave || 1) + e.r) ** 2) damage(world, e, dmg, 0, u, u.type);
-        if (def.steal && Math.random() < def.steal * (s.steal || 1) && !t.event) { dropCoin(world, t.x, t.y, 'coin', Math.max(0.5, t.value * 0.15 * (s.stealValue || 1))); world.texts.push({ x: t.x, y: t.y - 20, text: 'chipé !', color: '#c8d0dc', size: 11, life: 0.5 }); }
+        // voleur : sur un boss, une miette de sa prime par coup (avant : 15 % à chaque coup)
+        if (def.steal && Math.random() < def.steal * (s.steal || 1) && !t.event) { dropCoin(world, t.x, t.y, 'coin', Math.max(0.5, t.value * (t.boss ? 0.002 : 0.15) * (s.stealValue || 1))); world.texts.push({ x: t.x, y: t.y - 20, text: 'chipé !', color: '#c8d0dc', size: 11, life: 0.5 }); }
         if (has.knB) u.rage = Math.min(1, (u.rage || 0) + 0.06);
         if (s.myths && s.myths.quake && Math.random() < (s.myths.quake > 1 ? 0.4 : 0.25)) {   // mythique Séisme
           for (const e of world.enemies) if (!e.dead && d2(e, u) < 100 * 100) damage(world, e, dmg * 1.5, 0, u, u.type);
@@ -1335,7 +1341,7 @@ function updateHelpers(world, dt) {
 
 function richestInRange(world, u, reach) {
   let best = null, bv = -1;
-  for (const e of world.enemies) { if (e.dead || d2(e, u) > reach * reach) continue; const v = e.value / Math.max(1, e.hp); if (v > bv) { bv = v; best = e; } }
+  for (const e of world.enemies) { if (e.dead || e.shield || d2(e, u) > reach * reach) continue; const v = e.value / Math.max(1, e.hp); if (v > bv) { bv = v; best = e; } }
   return best;
 }
 
@@ -1782,7 +1788,7 @@ function startTear(world) {
   world.coins = [];
   r.tier = tierOf(r.bag, world.stats);
   r.mult = TIERS[r.tier].mult * (r.full ? FULL_BONUS : 1);
-  r.tearTotal = r.bag * r.mult * (world.stats.tearMult || 1) + (world.stats.tripleBottom ? (r.lost || 0) * 0.5 : 0);
+  r.tearTotal = r.bag * r.mult * (world.stats.tearMult || 1) + (world.stats.tripleBottom ? Math.min((r.lost || 0) * TRIPLE_RATE, bagMax(world.stats) * TRIPLE_CAP) : 0);
   // Le sac « monte » de palier en palier sous les yeux du joueur avant de céder.
   r.climb = 0; r.climbT = 0.75; r.climbAge = 0;
   r.shake = 1.1 + 0.6 * r.tier;
