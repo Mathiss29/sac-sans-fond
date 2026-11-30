@@ -134,6 +134,8 @@ export const cardSlots = level => 1 + ((level && level.slot) || 0);
 // ---------- Sauvegarde ----------
 // save.curio.cards[id] = { stars, copies } ; copies = doublons accumulés vers l'étoile suivante.
 export function cardsOfSave(save) {
+  // Cabinet acheté puis départ direct : save.curio n'existe pas encore (même forme que curioOf dans curio.js)
+  if (!save.curio) save.curio = { cards: {}, eq: [], shop: { day: -1, stock: [], sold: [] }, active: [], quests: [], keys: 0, news: 0, dungeons: 0 };
   const c = save.curio;
   for (const id of Object.keys(c.cards)) if (!CARDS[id]) delete c.cards[id];   // anciennes cartes disparues
   for (const v of Object.values(c.cards)) { v.stars = Math.max(1, Math.min(STAR_MAX, v.stars || 1)); v.copies = v.copies || 0; }

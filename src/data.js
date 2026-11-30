@@ -15,6 +15,10 @@ export const TIERS = [
 export const FULL_BONUS = 1.25;
 // Sac plein : les pièces en trop débordent ; seule une petite part arrive quand même dans la bourse.
 export const OVERFLOW_RATE = 0.1;
+// Équilibrage 1.0.16 : le surplus ne doit pas rendre la taille du sac inutile.
+export const OVERFLOW_CAP = 1;      // surplus sauvé : au plus 1 sac plein par expédition
+export const TRIPLE_RATE = 0.15;    // Triple fond : 15 % du surplus perdu retombe à la Déchirure (avant : 50 %)
+export const TRIPLE_CAP = 1;        // … et au plus 1 sac plein
 
 // Régions : 10 biomes, chacun avec ses couleurs, ses 3 élémentaires, son boss et son ambiance.
 // boss.mech : mécanique du boss (fire, guards, copies, quake, armor, spores, imps, dash, final).
@@ -33,7 +37,7 @@ export const ZONES = [
   { id: 'marais', name: 'Marais brumeux', stage: 'Marais brumeux', amb: 'brume', blurb: 'La brume cache les hordes',
     ground: ['#4f7a55', '#3d6446'], patch: '#628c5c', flower: ['#c8d878', '#9fc0a0', '#e0f0c0'], rock: '#6a7468', tree: '#24503a', path: '#8a7a50', water: '#3a6a58',
     spawn: { frog: 5, mosquito: 3, mudgolem: 2 }, areas: [['Tourbière', 0.2, 0.3, 2, 2.4], ['Roselière', 0.75, 0.72, 1.5, 1.7]],
-    boss: { ...B0, name: 'Reine des crapauds', look: 'boss_marais', lair: 'Mare de la Reine', hp: 3400, value: 400, mech: 'guards', color: '#7ac060', tint: '#6aa040' } },
+    boss: { ...B0, name: 'Reine des crapauds', look: 'boss_marais', lair: 'Mare de la Reine', hp: 3400, value: 400, mech: 'guards', summonAt: [0.5], color: '#7ac060', tint: '#6aa040' } },
   { id: 'automne', name: 'Bois d\'automne', stage: 'Bois d\'automne', amb: 'automne', blurb: 'Les feuilles tombent… et les citrouilles marchent',
     ground: ['#9a8a48', '#7e6e38'], patch: '#b09a50', flower: ['#e07a2a', '#c84a2a', '#ffd070'], rock: '#8a7a6a', tree: '#a0481e', path: '#c9a06a', water: '#4a7a98',
     spawn: { pumpkin: 5, leaves: 3, stump: 2 }, areas: [['Sous-bois roux', 0.22, 0.28, 2, 2.4], ['Champ de citrouilles', 0.76, 0.76, 1.5, 1.7]],
@@ -49,7 +53,7 @@ export const ZONES = [
   { id: 'grotte', name: 'Grottes de cristal', stage: 'Grottes de cristal', amb: 'grotte', blurb: 'Seuls les cristaux éclairent',
     ground: ['#4a4060', '#3a3250'], patch: '#5a5070', flower: ['#b48cff', '#8ad0ff', '#e0c0ff'], rock: '#6a6080', tree: '#7a5ab0', path: '#7a7090', water: '#4a6ab0',
     spawn: { spider: 5, moth: 3, turtle: 2 }, areas: [['Géode', 0.22, 0.25, 2, 2.4], ['Lac souterrain', 0.75, 0.78, 1.5, 1.7]],
-    boss: { ...B0, name: 'Golem de cristal', look: 'boss_grotte', lair: 'Cœur de la géode', hp: 3400, value: 400, mech: 'guards', color: '#b48cff', tint: '#9a6aff' } },
+    boss: { ...B0, name: 'Golem de cristal', look: 'boss_grotte', lair: 'Cœur de la géode', hp: 3400, value: 400, mech: 'guards', summonAt: [0.5], color: '#b48cff', tint: '#9a6aff' } },
   { id: 'lumi', name: 'Forêt luminescente', stage: 'Forêt luminescente', amb: 'lumi', blurb: 'Les champignons brillent dans la nuit',
     ground: ['#2a4a48', '#203a3a'], patch: '#346058', flower: ['#7fffd0', '#d0ff80', '#80c0ff'], rock: '#4a5a60', tree: '#1a6a5a', path: '#5a6a58', water: '#2a5a80',
     spawn: { shroom: 5, firefly: 3, brute: 2 }, areas: [['Cercle des fées', 0.2, 0.3, 2, 2.4], ['Sous les géants', 0.76, 0.74, 1.5, 1.7]],
@@ -68,6 +72,9 @@ export const ZONES = [
     boss: { ...B0, name: 'Ombre du sac', look: 'boss_neant', lair: 'Fond du sac', hp: 3400, value: 400, mech: 'final', color: '#b48cff', tint: '#6030a0' } },
 ];
 // 20 niveaux : chaque région a un niveau normal puis un niveau difficile (II), avec le même boss plus fort.
+// Équilibrage 1.0.16 : PV en plus pour les boss du milieu du voyage (niveau → ×), où la compagnie
+// les écrasait en quelques secondes (mesuré avec un robot joueur). Les autres niveaux ne changent pas.
+export const BOSS_HP_BONUS = { 4: 2, 5: 6, 6: 8, 7: 8, 8: 3.5, 9: 2.5, 10: 1.5, 11: 1.2 };
 export const LEVELS = [];
 ZONES.forEach((z, i) => [0, 1].forEach(hard => {
   const n = LEVELS.length;
@@ -83,7 +90,7 @@ export function setRebornMods(m) { REBORN_MODS = { hp: 1, value: 1, n: 0, ...m }
 export function levelZone(lv) {
   const L = typeof lv === 'number' ? LEVELS[lv] : lv, z = ZONES[L.zone];
   return { ...z, id: L.id, level: L.i, levelName: L.name, hard: L.hard, families: L.families, hpMult: L.hp * REBORN_MODS.hp, valueMult: L.value * REBORN_MODS.value, reborn: REBORN_MODS.n,
-    boss: { ...z.boss, faster: L.hard ? 1.35 : 1 } };
+    boss: { ...z.boss, hp: z.boss.hp * (BOSS_HP_BONUS[L.i] || 1), faster: L.hard ? 1.35 : 1 } };
 }
 
 // Familles d'élémentaires
